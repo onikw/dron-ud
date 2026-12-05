@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wyzwania dla ambitnych · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z3-07" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 3 › Rozdział 7</div>
+<h1>Wyzwania dla ambitnych</h1>
+  <div class="dla-chetnych"><div><strong>Najpierw rozdziały 1–6.</strong> Te wyzwania są dla zespołów, które skończyły wszystko i chcą więcej. Nie musicie zrobić wszystkich – wybierzcie, co was ciekawi.</div></div>
+  <p class="wstep">Każde wyzwanie zaczyna się od programu, który już znacie. Gwiazdki mówią, jak trudne jest zadanie. Jeśli utkniecie, rozwiązanie jest schowane pod przyciskiem – ale najpierw spróbujcie sami.</p>
+
+  <div class="tabela-kontener"><table>
+    <thead><tr><th>Wyzwanie</th><th>Program</th><th>Trudność</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#fala">1. Meksykańska fala</a></td><td>cztery silniki (rozdział 6)</td><td>★★</td></tr>
+      <tr><td><a href="#reczny">2. Gaz z klawiatury</a></td><td>cztery silniki (rozdział 6)</td><td>★★★</td></tr>
+      <tr><td><a href="#choreografia">3. Własny pokaz</a></td><td>cztery silniki (rozdział 6)</td><td>★★★</td></tr>
+      <tr><td><a href="#parkowanie">4. Czujnik parkowania</a></td><td>pomiar wysokości (rozdział 2)</td><td>★</td></tr>
+      <tr><td><a href="#poziomica">5. Poziomica</a></td><td>akcelerometr (rozdział 3)</td><td>★★</td></tr>
+      <tr><td><a href="#stuk">6. Licznik stuknięć</a></td><td>akcelerometr (rozdział 3)</td><td>★★</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="ramka uwaga"><span class="tytul">Zasady przy silnikach – takie same jak w rozdziałach 5 i 6</span>
+    <ul>
+      <li>Uzbrajacie (<code>u</code>) i zakładacie śmigła tylko za zgodą prowadzącego.</li>
+      <li><code>x</code>, spacja albo przycisk BOOT = STOP. Ręka zawsze blisko klawiatury.</li>
+      <li><code>MAX_MOC</code> zostaje 40. Nie zmieniajcie go.</li>
+      <li>W pokazach czekamy przez <code>czekaj()</code>, nigdy przez <code>delay()</code> – inaczej STOP nie zadziała.</li>
+    </ul>
+  </div>
+
+  <section class="krok" id="fala" data-odhacz="Zrobione">
+    <h2><span class="nr">1</span>Meksykańska fala ★★</h2>
+    <p><strong>Cel:</strong> nowa komenda <code>f</code>. Silniki po kolei – M1, M2, M3, M4 – na chwilę przyspieszają i zwalniają. Fala idzie dookoła drona, trzy razy.</p>
+    <p><strong>Program:</strong> cztery silniki z rozdziału 6.</p>
+    <p>Nowa komenda wymaga zmian w trzech miejscach. To dobre ćwiczenie: zobaczysz, jak komenda wędruje przez program – od klawiatury do pokazu.</p>
+    <ol>
+      <li><strong>Funkcja <code>fala()</code></strong> – dopisz ją pod funkcją <code>schody()</code>:
+        <div class="kod"><pre><code>void fala() {
+  Serial.println("FALA!");
+  for (int runda = 0; runda &lt; 3; runda++) {
+    for (int i = 0; i &lt; 4; i++) {
+      // tutaj: silnik i na 25%, poczekaj 600 ms, silnik i na 0
+    }
+  }
+}</code></pre></div>
+        Moc jednego silnika ustawiasz tak: <code>moc_zadana[i] = 25;</code>. Rampa sama zrobi z tego płynne przyspieszanie.
+      </li>
+      <li><strong><code>obsluzKomende()</code></strong> – teraz przepuszcza tylko <code>t</code>, <code>r</code> i <code>s</code>. Dopisz do tego warunku <code>f</code>.</li>
+      <li><strong><code>loop()</code></strong> – dopisz linijkę, która dla <code>co == 'f'</code> woła <code>fala()</code>.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>void fala() {
+  Serial.println("FALA!");
+  for (int runda = 0; runda &lt; 3; runda++) {
+    for (int i = 0; i &lt; 4; i++) {
+      moc_zadana[i] = 25;              // ten silnik w górę
+      if (!czekaj(600)) return;        // po STOP koniec pokazu
+      moc_zadana[i] = 0;               // i w dół – rampa robi to płynnie
+    }
+  }
+}
+
+// w obsluzKomende():
+} else if (komenda == 't' || komenda == 'r' || komenda == 's' || komenda == 'f') {
+
+// w loop():
+if (co == 'f') fala();</code></pre></div>
+    </details>
+    <p><strong>Ciekawostka:</strong> rampa pozwala zmieniać moc najwyżej o 30% na sekundę. Przez 600 ms silnik dojdzie więc tylko do około 18%, a gdy zwalnia, następny już przyspiesza. Dlatego wygląda to jak prawdziwa fala. Zmień 600 na 1500 i zobacz różnicę.</p>
+  </section>
+
+  <section class="krok" id="reczny" data-odhacz="Zrobione">
+    <h2><span class="nr">2</span>Gaz z klawiatury ★★★</h2>
+    <p><strong>Cel:</strong> wpisujesz liczbę, np. <code>20</code>, i wszystkie cztery silniki kręcą się z mocą 20%, aż wpiszesz <code>0</code> albo <code>x</code>. W programie z jednym silnikiem (rozdział 5) to już było – przenieś to do programu z czterema.</p>
+    <p><strong>Program:</strong> cztery silniki z rozdziału 6.</p>
+    <ol>
+      <li>Liczbę z klawiatury <code>czytajKomende()</code> już rozpoznaje: sama liczba to komenda <code>'m'</code>, a jej wartość jest w <code>komenda_liczba</code>. Zajrzyj, jak obsługuje ją program z rozdziału 5.</li>
+      <li>Dopisz w <code>obsluzKomende()</code> gałąź <code>else if (komenda == 'm')</code> – przed ostatnim <code>else</code>.</li>
+      <li><strong>Zagadka:</strong> nawet gdy ustawisz <code>moc_zadana</code>, silniki od razu wracają do zera. Znajdź w <code>loop()</code> linijkę, która to robi. Wymyśl, jak ją zmienić.</li>
+    </ol>
+    <div class="ramka uwaga"><span class="tytul">Pułapka bezpieczeństwa – przeczytaj, zanim uzbroisz</span>Jeśli zapamiętasz moc w nowej zmiennej, sprawdź, co się stanie po STOP. Czy po ponownym <code>u</code> silniki same nie ruszą? Prawdziwi inżynierowie zawsze sprawdzają taki przypadek. Moc ręczna musi wracać do 0 przy każdym STOP – także po przycisku BOOT.</div>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// 1. Nowa zmienna – na górze, pod linijką z moc_teraz:
+float moc_reczna = 0;   // [%] moc ustawiona liczbą z klawiatury
+
+// 2. W stop() – żeby po STOP nic samo nie ruszyło:
+moc_reczna = 0;
+
+// 3. W obsluzKomende(), przed ostatnim else:
+} else if (komenda == 'm') {
+  if (uzbrojony) {
+    moc_reczna = constrain(komenda_liczba, 0, MAX_MOC);
+    Serial.println("Moc ręczna: " + String(moc_reczna, 0) + "%");
+  } else {
+    Serial.println("Najpierw uzbrój: wpisz u");
+  }
+
+// 4. W loop(), zamiast ustawWszystkie(0):
+ustawWszystkie(moc_reczna);</code></pre></div>
+      <p>Dlaczego zmienna musi być na górze? Funkcja <code>stop()</code> stoi w programie wcześniej niż <code>obsluzKomende()</code>. Zmienną trzeba zapowiedzieć, zanim pierwszy raz jej użyjesz.</p>
+    </details>
+    <p><strong>Sprawdź:</strong> <code>u</code>, <code>20</code> – kręcą się. <code>x</code> – stop. Znowu <code>u</code> – silniki muszą <strong>stać</strong>. Jeśli ruszyły, wróć do pułapki.</p>
+  </section>
+
+  <section class="krok" id="choreografia" data-odhacz="Zrobione">
+    <h2><span class="nr">3</span>Własny pokaz ★★★</h2>
+    <p><strong>Cel:</strong> wymyślcie własny pokaz silników pod nową komendą. Tutaj nie ma jednego dobrego rozwiązania – liczy się pomysł.</p>
+    <p>Kilka pomysłów na start:</p>
+    <ul>
+      <li><strong>Po przekątnej:</strong> najpierw M1 i M3 razem, potem M2 i M4. To pary, które kręcą się w tę samą stronę.</li>
+      <li><strong>Przód – tył:</strong> przód (M1, M2) mocniej, tył słabiej, potem odwrotnie. Tak dron pochyla się do przodu, żeby lecieć.</li>
+      <li><strong>Bicie serca:</strong> wszystkie silniki dwa krótkie „uderzenia” i przerwa, w kółko.</li>
+    </ul>
+    <p>Używaj tego, co już znasz: <code>moc_zadana[i]</code>, <code>ustawWszystkie(moc)</code>, pętli <code>for</code> i <code>if (!czekaj(ms)) return;</code>. Pokażcie swój pokaz prowadzącemu – może zobaczy go cała grupa.</p>
+  </section>
+
+  <section class="krok" id="parkowanie" data-odhacz="Zrobione">
+    <h2><span class="nr">4</span>Czujnik parkowania ★</h2>
+    <p><strong>Cel:</strong> kolorowa dioda na płytce ESP32 pokazuje odległość, jak czujnik parkowania w samochodzie. Daleko – zielona, bliżej – żółta, bardzo blisko – czerwona.</p>
+    <p><strong>Program:</strong> pomiar wysokości z rozdziału 2.</p>
+    <p>Diodę zapalasz tak: <code>rgbLedWrite(RGB_BUILTIN, czerwony, zielony, niebieski);</code> – trzy liczby od 0 do 255. Dioda jest bardzo jasna, więc wystarczy około 30. Żółty to czerwony i zielony naraz.</p>
+    <p>Kod dopisz w <code>loop()</code>, zaraz pod linijką <code>bool dobry = …</code>. Użyj <code>if</code>, <code>else if</code> i <code>else</code>. Ustal sam, od ilu milimetrów jest „blisko”.</p>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>    if (!dobry)        rgbLedWrite(RGB_BUILTIN, 0, 0, 30);    // nic nie widzi: niebieski
+    else if (mm &lt; 100) rgbLedWrite(RGB_BUILTIN, 30, 0, 0);    // bardzo blisko: czerwony
+    else if (mm &lt; 300) rgbLedWrite(RGB_BUILTIN, 30, 15, 0);   // blisko: żółty
+    else               rgbLedWrite(RGB_BUILTIN, 0, 30, 0);    // daleko: zielony</code></pre></div>
+    </details>
+    <p><strong>Sprawdź:</strong> powoli podnoś drona albo podłóż dłoń pod laser. Kolory mają się zmieniać przy odległościach, które ustaliłeś.</p>
+    <p><strong>Dla jeszcze ambitniejszych:</strong> zamiast kolorów niech dioda miga – tym szybciej, im bliżej przeszkody. Podpowiedź: zapamiętaj czas ostatniego mignięcia w zmiennej i porównuj go z <code>millis()</code>, jak w stoperze z rozdziału 3.</p>
+  </section>
+
+  <section class="krok" id="poziomica" data-odhacz="Zrobione">
+    <h2><span class="nr">5</span>Poziomica ★★</h2>
+    <p><strong>Cel:</strong> dioda na płytce świeci na zielono, gdy dron stoi poziomo (przechył mniejszy niż 3°), a na czerwono, gdy jest przechylony. Taka elektroniczna poziomica.</p>
+    <p><strong>Program:</strong> akcelerometr z rozdziału 3, z gotowym zadaniem 3 (kąt).</p>
+    <ol>
+      <li>Kąt jest w zmiennej <code>kat</code>. Może być ujemny (przechył w drugą stronę). <code>fabs(kat)</code> daje go bez minusa.</li>
+      <li>Dopisz <code>if</code> na końcu <code>loop()</code>.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>  float kat = atan2(ay, az) * 180.0 / PI;   // zadanie 3 z rozdziału 3
+
+  if (fabs(kat) &lt; 3) rgbLedWrite(RGB_BUILTIN, 0, 30, 0);   // poziomo: zielony
+  else               rgbLedWrite(RGB_BUILTIN, 30, 0, 0);   // przechylony: czerwony</code></pre></div>
+    </details>
+    <p><strong>Dla jeszcze ambitniejszych:</strong></p>
+    <ul>
+      <li><strong>Płynnie:</strong> im większy przechył, tym bardziej czerwono, a mniej zielono. To znowu mapowanie: kąt 0–10° zamień na czerwień 0–30.
+        <details class="rozwiazanie"><summary>Pokaż rozwiązanie</summary>
+          <div class="kod"><pre><code>  int r = constrain(fabs(kat) * 3, 0, 30);   // 0° → 0, 10° i więcej → 30
+  rgbLedWrite(RGB_BUILTIN, r, 30 - r, 0);</code></pre></div>
+        </details>
+      </li>
+      <li><strong>Druga oś:</strong> <code>atan2(ay, az)</code> mierzy przechył na boki. Przechył przód–tył policzysz z <code>ax</code>. Niech dioda będzie zielona tylko wtedy, gdy obie osie są poziomo (podpowiedź: <code>&amp;&amp;</code>).</li>
+    </ul>
+    <p class="analogia"><strong>Po co to dronowi?</strong> Za tydzień dron sam będzie sprawdzał, czy jest poziomo, i poprawiał silniki. Wasza poziomica to pierwszy krok.</p>
+  </section>
+
+  <section class="krok" id="stuk" data-odhacz="Zrobione">
+    <h2><span class="nr">6</span>Licznik stuknięć ★★</h2>
+    <p><strong>Cel:</strong> stukasz palcem w ramę drona, a program wypisuje <code>STUK! nr 1</code>, <code>STUK! nr 2</code>… Każde stuknięcie liczy się tylko raz.</p>
+    <p><strong>Program:</strong> akcelerometr z rozdziału 3. Wynik oglądaj w Serial Monitorze, nie w Plotterze.</p>
+    <ol>
+      <li><strong>Problem 1:</strong> stuknięcie trwa kilka milisekund, a program czyta czujnik tylko co 100 ms (<code>CO_ILE_MS</code>). Większość stuknięć by przegapił. Czujnik trzeba więc czytać na samym początku <code>loop()</code>, przed sprawdzeniem stopera.</li>
+      <li><strong>Problem 2:</strong> w spoczynku <code>az</code> to około 1 g. Stuknięcie to chwila, gdy <code>az</code> odskakuje od 1 g o więcej niż 0,5 g.</li>
+      <li><strong>Problem 3:</strong> jedno stuknięcie trwa kilka odczytów, więc program policzyłby je kilka razy. Po każdym stuknięciu ignoruj kolejne przez 300 ms. Czas zapamiętaj w zmiennej i porównuj z <code>millis()</code>.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>int stukniecia = 0;
+unsigned long czas_stuku = 0;
+
+void loop() {
+  czytajCzujnik();                                    // czytamy co obrót pętli
+  float az_teraz = (surowe[2] - zero[2]) / LSB_NA_G;
+  if (fabs(az_teraz - 1.0) &gt; 0.5 &amp;&amp; millis() - czas_stuku &gt; 300) {
+    stukniecia++;
+    czas_stuku = millis();
+    Serial.print("STUK! nr ");
+    Serial.println(stukniecia);
+  }
+
+  if (millis() - czas_wykresu &lt; CO_ILE_MS) return;   // dalej jak było
+  // … reszta loop() bez zmian
+}</code></pre></div>
+    </details>
+    <p><strong>Sprawdź:</strong> liczy za dużo? Zwiększ próg 0,5. Nie zauważa lekkich stuknięć? Zmniejsz go. Ciekawostka: tak samo telefon rozpoznaje, że stuknąłeś w niego dwa razy.</p>
+  </section>
+
+  <div class="ramka info"><span class="tytul">Zrobiliście wszystko?</span>Pokażcie prowadzącemu najlepsze wyzwanie i wytłumaczcie, jak działa wasz kod. Umieć to wytłumaczyć to najlepszy dowód, że rozumiecie.</div>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

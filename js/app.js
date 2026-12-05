@@ -27,7 +27,8 @@
       { id: "z3-03", plik: "zajecia-3/03-akcelerometr.html", tytul: "Akcelerometr" },
       { id: "z3-04", plik: "zajecia-3/04-pwm.html", tytul: "PWM i dioda" },
       { id: "z3-05", plik: "zajecia-3/05-jeden-silnik.html", tytul: "Jeden silnik" },
-      { id: "z3-06", plik: "zajecia-3/06-cztery-silniki.html", tytul: "Cztery silniki" }
+      { id: "z3-06", plik: "zajecia-3/06-cztery-silniki.html", tytul: "Cztery silniki" },
+      { id: "z3-07", plik: "zajecia-3/07-dla-ambitnych.html", tytul: "Wyzwania dla ambitnych", dodatkowa: true }
     ] },
     { nr: 4, tytul: "Zajęcia 4: Dron trzyma wysokość", data: "12.12", strony: [
       { id: "z4-01", plik: "zajecia-4/01-filtr.html", tytul: "Filtrowanie pomiarów" },
@@ -522,7 +523,10 @@
       var g = STRUKTURA.filter(function (x) { return x.nr === nr; })[0];
       if (!g) return;
       var z = 0, w = 0;
-      g.strony.forEach(function (s) { var st = stanStrony(s.id); z += st.zrobione; w += st.wszystkie; });
+      g.strony.forEach(function (s) {
+        if (s.dodatkowa) return;   // strona dla chętnych nie liczy się do postępu zajęć
+        var st = stanStrony(s.id); z += st.zrobione; w += st.wszystkie;
+      });
       if (!w) return;
       box.querySelector("div").style.width = Math.round(100 * z / w) + "%";
       box.title = "Odhaczone kroki: " + z + " z " + w + " (na odwiedzonych stronach)";
