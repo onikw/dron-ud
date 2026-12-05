@@ -19,17 +19,17 @@
       { id: "z2-05", plik: "zajecia-2/05-czujniki.html", tytul: "Czujniki na dronie" },
       { id: "z2-06", plik: "zajecia-2/06-podlaczenie.html", tytul: "Podłączenie do platformy" },
       { id: "z2-07", plik: "zajecia-2/07-arduino.html", tytul: "Arduino od zera" },
-      { id: "z2-08", plik: "zajecia-2/08-skaner.html", tytul: "I2C i skaner" },
-      { id: "z2-09", plik: "zajecia-2/09-wysokosc.html", tytul: "Pomiar wysokości", dodatkowe: true },
-      { id: "z2-10", plik: "zajecia-2/10-akcelerometr.html", tytul: "Akcelerometr", dodatkowe: true }
+      { id: "z2-08", plik: "zajecia-2/08-skaner.html", tytul: "I2C i skaner" }
     ] },
-    { nr: 3, tytul: "Zajęcia 3: Ruch silników", data: "21.11", strony: [
-      { id: "z3-01", plik: "zajecia-3/01-podlaczenie-esc.html", tytul: "Podłączenie ESC" },
-      { id: "z3-02", plik: "zajecia-3/02-pwm.html", tytul: "PWM i dioda" },
-      { id: "z3-03", plik: "zajecia-3/03-jeden-silnik.html", tytul: "Jeden silnik" },
-      { id: "z3-04", plik: "zajecia-3/04-cztery-silniki.html", tytul: "Cztery silniki" }
+    { nr: 3, tytul: "Zajęcia 3: Czujniki i silniki", data: "5.12", strony: [
+      { id: "z3-01", plik: "zajecia-3/01-wysokosc.html", tytul: "Pomiar wysokości" },
+      { id: "z3-02", plik: "zajecia-3/02-akcelerometr.html", tytul: "Akcelerometr" },
+      { id: "z3-03", plik: "zajecia-3/03-podlaczenie-esc.html", tytul: "Podłączenie ESC" },
+      { id: "z3-04", plik: "zajecia-3/04-pwm.html", tytul: "PWM i dioda" },
+      { id: "z3-05", plik: "zajecia-3/05-jeden-silnik.html", tytul: "Jeden silnik" },
+      { id: "z3-06", plik: "zajecia-3/06-cztery-silniki.html", tytul: "Cztery silniki" }
     ] },
-    { nr: 4, tytul: "Zajęcia 4: Dron trzyma wysokość", data: "5.12", strony: [
+    { nr: 4, tytul: "Zajęcia 4: Dron trzyma wysokość", data: "12.12", strony: [
       { id: "z4-01", plik: "zajecia-4/01-filtr.html", tytul: "Filtrowanie pomiarów" },
       { id: "z4-02", plik: "zajecia-4/02-regulator-p.html", tytul: "Regulator P" },
       { id: "z4-03", plik: "zajecia-4/03-pi-pid.html", tytul: "PI, PID i strojenie" }
@@ -415,6 +415,11 @@
       pre.appendChild(code);
       pre.tabIndex = 0;
       box.appendChild(pre);
+    });
+    // Krótkie kawałki kodu wpisane prosto w stronę (np. „Co robi program – krok po kroku”,
+    // „przed / po” w zadaniach): tylko kolory, bez paska z przyciskami.
+    document.querySelectorAll(".kod:not([data-szkic]) pre > code").forEach(function (c) {
+      c.innerHTML = podswietl(c.textContent);
     });
   }
 

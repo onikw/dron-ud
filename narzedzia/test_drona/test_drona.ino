@@ -10,19 +10,48 @@
  *   2. Cały czas wypisuje pomiary (Serial Monitor albo Plotter):
  *      laser_mm, ax/ay/az [g], gx/gy/gz [°/s] oraz moc M1..M4 [%].
  *   3. Po komendzie "t" odpala silniki PO KOLEI:
- *      M1: 0% -> 100% -> 0%, przerwa, M2: ..., M3: ..., M4: ...
+ *      M1: 0% -> 40% -> 0%, przerwa, M2: ..., M3: ..., M4: ...
+ *   4. Komenda "m" trzyma wybrany silnik (albo wszystkie) na stałej
+ *      mocy – wtedy można spokojnie mierzyć napięcie i prąd.
+ *   5. Komenda "w" mierzy, jak silniki trzęsą czujnikiem MPU6050
+ *      (test wibracji, opis niżej).
  *
  *  BEZPIECZEŃSTWO
- *   - Test idzie do MOC_TESTU (domyślnie 100%)! Pierwszy raz
- *     zrób go BEZ ŚMIGIEŁ albo zmniejsz MOC_TESTU.
+ *   - Moc nigdy nie przekracza MOC_TESTU (40%) – także w komendzie m.
+ *     Pierwszy raz rób test BEZ ŚMIGIEŁ.
  *   - Start ROZBROJONY (czerwona dioda). "u" = uzbrój (zielona).
  *   - "x" albo spacja = STOP. Przycisk BOOT = STOP.
  *
  *  KOMENDY (Serial Monitor, 115200, „Nowa linia”)
  *   u – uzbrój         t – test silników po kolei
  *   x – STOP           s – ponowny skan I2C i start czujników
- *   k – kalibracja zakresu gazu ESC (tylko TRYB_ESC_RC, opis niżej)
+ *   m 3 30 – silnik M3 na 30% (do x albo m 3 0)
+ *   m 0 30 – WSZYSTKIE silniki na 30% (test zasilania)
  *   f 1000 – zmień częstotliwość PWM (tylko TRYB_MOSFET, gdy rozbrojony)
+ *   w – test wibracji MPU6050 (ok. 1,5 minuty, x przerywa)
+ *   d 3 – filtr dolnoprzepustowy MPU6050 (DLPF): 0 = brak (260 Hz),
+ *         1 = 184, 2 = 94, 3 = 44, 4 = 21, 5 = 10, 6 = 5 Hz
+ *
+ *  TEST WIBRACJI (komenda w) – dron na prowadnicy, ze śmigłami
+ *   Mierzy kolejno: spokój (silniki stoją), potem M1, M2, M3, M4
+ *   i wszystkie razem, każdy na mocach z POZIOMY_WIBRACJI (10–40%).
+ *   W każdym kroku czyta MPU6050 najszybciej, jak się da (ok. 400–500
+ *   razy na sekundę), i liczy ODCHYLENIE STANDARDOWE: jak bardzo
+ *   odczyty skaczą wokół średniej. Grawitacja nie przeszkadza –
+ *   jest stała, więc nie zmienia odchylenia.
+ *   Kolumny: akcX/Y/Z [g], żyroX/Y/Z [°/s], przester = ile razy czujnik
+ *   doszedł do końca zakresu (±2 g / ±250 °/s), Hz = próbek na sekundę.
+ *   Ocena (z największego akcX/Y/Z):
+ *     OK    – poniżej AKC_DOBRZE_G (0,3 g)
+ *     UWAGA – od 0,3 do AKC_ZLE_G (1 g)
+ *     ŹLE   – powyżej 1 g albo jakiekolwiek przesterowanie
+ *   Jak czytać: porównaj z wierszem „spokój”. Rezonans to skok przy
+ *   jednej mocy (np. 20% dużo gorzej niż 10% i 30%). Jeden silnik dużo
+ *   gorszy od reszty -> wygięty wał, uszkodzone albo źle osadzone
+ *   śmigło. Zła ocena przy wszystkich -> mocowanie czujnika (piankowa
+ *   taśma dwustronna, luźne przewody nie ciągną za płytkę).
+ *   Uwaga: wibracje od śmigieł mają setki Hz, a my mierzymy ok. 400–500
+ *   razy na sekundę. Kształtu drgań nie zobaczymy, ale ich siłę – tak.
  *
  *  SILNIK RUSZA DOPIERO PRZY 100%?
  *   Szkic jest w TRYB_MOSFET, a na dronie są regulatory RC (nasze
@@ -31,17 +60,23 @@
  *   Moduły MOSFET bez procesora: zostaw TRYB_MOSFET i próbuj
  *   f 1000, f 500, f 200 (gdy nie nadążają za 20 kHz).
  *
- *  KALIBRACJA ESC (komenda k) – BEZ ŚMIGIEŁ!
- *   Każdy ESC zapamiętuje, jaki impuls to „zero”, a jaki „pełny gaz”.
- *   Gdy silniki ruszają przy różnych % albo któryś nie rusza wcale:
- *   1. Wyłącz zasilanie ESC (USB do ESP zostaje).
- *   2. Wpisz k  -> ESP wysyła na wszystkie kanały pełny gaz (2000 us).
- *   3. Włącz zasilanie ESC. Poczekaj na piknięcia z silników
- *      (zwykle 1–2 krótkie = zapamiętał „pełny gaz”).
- *   4. Od razu (w ciągu ok. 2 s) wpisz k jeszcze raz -> zero (1000 us).
- *      Dłuższe piknięcie = zapamiętał „zero”. Gotowe.
- *   5. Wyłącz i włącz zasilanie ESC, potem u, t.
- *   x w każdej chwili = zero na wszystkich kanałach.
+ *  ZASILANIE ESC WŁĄCZAJ PO ESP
+ *   Nasze mini ESC (wejście 50 Hz, 1000–2000 us) same ustalają zero
+ *   z sygnału, który widzą przy włączeniu zasilania. Kolejność:
+ *   USB i działający program (ESP wysyła 1000 us = zero),
+ *   dopiero potem zasilanie ESC. ESC nie kalibrujemy ręcznie.
+ *   Program pozwala uzbroić dopiero po CZAS_STARTU_ESC_MS „stopu”.
+ *
+ *  SILNIK „ODPUSZCZA” ALBO NIE RUSZA ZE ŚMIGŁEM? (diagnoza)
+ *   1. m 3 30 na każdym silniku osobno. Bez śmigła działa, ze śmigłem
+ *      nie? Zmierz napięcie na B+/B− tego ESC w chwili startu.
+ *      Spada poniżej ok. 3,5 V -> ESC się resetuje i (ochrona startu)
+ *      nie ruszy, dopóki nie dostanie „stop”. Winne zasilanie/przewody.
+ *   2. m 0 30 (wszystkie naraz). Pojedynczo działa, razem nie?
+ *      -> za słaba przetwornica albo za cienkie przewody zasilania.
+ *   3. Jeden kanał nie działa nigdy: zamień przewody sygnałowe dwóch
+ *      kanałów. Problem idzie za pinem -> ESP/przewód, zostaje
+ *      przy silniku -> ESC albo silnik.
  *
  *  PODŁĄCZENIE
  *   I2C: SDA pin 6, SCL pin 7 (kabel z drona).
@@ -62,7 +97,7 @@ const int PIN_SCL = 7;
 const int PINY_SILNIKOW[4] = {18, 19, 20, 21};   // M1, M2, M3, M4
 const int PIN_STOP = 9;          // przycisk BOOT = STOP awaryjny
 
-const float MOC_TESTU = 100;     // [%] do tej mocy rozpędza się każdy silnik
+const float MOC_TESTU = 80;      // [%] górny limit mocy (test t i komenda m)
 const int CZAS_W_GORE_MS = 4000; // rozpędzanie 0 -> MOC_TESTU
 const int CZAS_NA_GORZE_MS = 500;// ile trzyma najwyższą moc
 const int CZAS_W_DOL_MS = 4000;  // zwalnianie MOC_TESTU -> 0
@@ -73,6 +108,18 @@ int pwm_hz = 20000;              // TRYB_MOSFET: częstotliwość PWM (zmiana na
 const int PWM_BITY = 10;
 const int ESC_HZ = 50;           // TRYB_ESC_RC: 50 impulsów na sekundę
 const int ESC_BITY = 14;
+const int IMPULS_ZERO_US = 1000;  // TRYB_ESC_RC: impuls „stop” (0%)
+const int IMPULS_MAX_US = 2000;   // TRYB_ESC_RC: impuls „pełny gaz” (100%)
+const unsigned long CZAS_STARTU_ESC_MS = 3000;  // tyle ESC dostają „stop”, zanim wolno uzbroić
+const float RAMPA_M = 40;         // [% na sekundę] jak szybko komenda m zmienia moc
+
+// Test wibracji (komenda w)
+const int POZIOMY_WIBRACJI[] = {10, 20, 30, 40};   // [%] moce do sprawdzenia
+const int ILE_POZIOMOW = 4;
+const int CZAS_USTALANIA_MS = 1000;        // po zmianie mocy czekamy, aż obroty się ustalą
+const int CZAS_POMIARU_WIBRACJI_MS = 1500; // tyle trwa pomiar w jednym kroku
+const float AKC_DOBRZE_G = 0.3;            // [g] poniżej – spokojnie
+const float AKC_ZLE_G = 1.0;               // [g] powyżej – za mocno trzęsie
 // ==================================================
 
 #if defined(TRYB_MOSFET) && defined(TRYB_ESC_RC)
@@ -89,9 +136,19 @@ bool mpu_ok = false;
 int laser_mm = 0;                 // 0 = brak dobrego pomiaru
 float akc[3] = {0, 0, 0};         // [g]
 float zyro[3] = {0, 0, 0};        // [°/s]
+int dlpf = 0;                     // filtr MPU6050 (rejestr CONFIG 0x1A), 0 = brak
+bool cichy = false;               // true = test wibracji, nie wypisujemy pomiarów co 50 ms
+
+// Wynik ostatniego pomiaru wibracji
+float wib_odch[6];                // odchylenie standardowe: akc X,Y,Z [g], żyro X,Y,Z [°/s]
+long wib_przester = 0;            // ile odczytów doszło do końca zakresu czujnika
+int wib_hz = 0;                   // ile odczytów na sekundę
 
 bool uzbrojony = false;
-float moc[4] = {0, 0, 0, 0};      // [%]
+float moc[4] = {0, 0, 0, 0};      // [%] tyle jest teraz
+float moc_zadana[4] = {0, 0, 0, 0};  // [%] cel dla komendy m
+unsigned long czas_zera = 0;      // od kiedy ESC dostają „stop”
+unsigned long czas_rampy = 0;
 unsigned long czas_wypisu = 0;
 
 // ================== SILNIKI ==================
@@ -114,11 +171,17 @@ void wyslijMoc(int nr, float m) {
   m = constrain(m, 0, MOC_TESTU);
   moc[nr] = m;
 #ifdef TRYB_ESC_RC
-  float impuls_us = 1000 + m * 10;      // 0% = 1000 us, 100% = 2000 us
+  // 0% = IMPULS_ZERO_US (1000 us), 100% = IMPULS_MAX_US (2000 us)
+  float impuls_us = IMPULS_ZERO_US + m / 100.0 * (IMPULS_MAX_US - IMPULS_ZERO_US);
   uint32_t wypelnienie = impuls_us * ESC_HZ * (1 << ESC_BITY) / 1000000.0;
 #else
   uint32_t wypelnienie = m / 100.0 * ((1 << PWM_BITY) - 1);
 #endif
+  // Wysyłamy tylko zmianę. Ciągłe nadpisywanie tej samej wartości
+  // (tysiące razy na sekundę) potrafi zaburzyć impulsy dla ESC.
+  static uint32_t wyslane[4] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
+  if (wypelnienie == wyslane[nr]) return;
+  wyslane[nr] = wypelnienie;
   ledcWrite(PINY_SILNIKOW[nr], wypelnienie);
 }
 
@@ -132,28 +195,17 @@ void silnikiStart() {
     wyslijMoc(i, 0);
   }
   pinMode(PIN_STOP, INPUT_PULLUP);
+  czas_zera = millis();
   pokazStan();
-}
-
-// Kalibracja: 0 = nie trwa, 1 = wysyłamy pełny gaz i czekamy na zasilanie ESC.
-int krok_kalibracji = 0;
-
-// Wysyła impuls o długości us na wszystkie kanały – z pominięciem uzbrojenia.
-// Tylko do kalibracji ESC.
-void impulsWszystkie(int us) {
-#ifdef TRYB_ESC_RC
-  uint32_t wypelnienie = (uint32_t)us * ESC_HZ * (1 << ESC_BITY) / 1000000UL;
-  for (int i = 0; i < 4; i++) {
-    ledcWrite(PINY_SILNIKOW[i], wypelnienie);
-    moc[i] = (us - 1000) / 10.0;
-  }
-#endif
 }
 
 void stop(String powod) {
   uzbrojony = false;
-  krok_kalibracji = 0;
-  for (int i = 0; i < 4; i++) wyslijMoc(i, 0);
+  for (int i = 0; i < 4; i++) {
+    moc_zadana[i] = 0;
+    wyslijMoc(i, 0);
+  }
+  czas_zera = millis();
   Serial.println("STOP! Powód: " + powod);
   pokazStan();
 }
@@ -199,7 +251,10 @@ void startCzujnikow() {
   Wire.write(0x75);                          // WHO_AM_I
   mpu_ok = Wire.endTransmission(false) == 0 && Wire.requestFrom(ADRES_MPU, 1) == 1;
   byte kto = mpu_ok ? Wire.read() : 0;
-  if (mpu_ok) zapiszMPU(0x6B, 0);            // obudź czujnik
+  if (mpu_ok) {
+    zapiszMPU(0x6B, 0);                      // obudź czujnik
+    zapiszMPU(0x1A, dlpf);                   // filtr dolnoprzepustowy (DLPF)
+  }
   Serial.print(mpu_ok ? "MPU6050: OK, WHO_AM_I = 0x" : "MPU6050: BŁĄD (brak odpowiedzi)");
   if (mpu_ok) Serial.print(kto, HEX);
   Serial.println();
@@ -212,13 +267,23 @@ void czytajLaser() {
   laser_mm = (!laser.timeoutOccurred() && mm < 8000) ? mm : 0;
 }
 
-void czytajMPU() {
-  if (!mpu_ok) return;
+// Czyta 14 bajtów od rejestru 0x3B: akc X,Y,Z, temperatura, żyro X,Y,Z.
+bool czytajSurowe(int16_t s[7]) {
   Wire.beginTransmission(ADRES_MPU);
   Wire.write(0x3B);
-  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(ADRES_MPU, 14) != 14) return;
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(ADRES_MPU, 14) != 14) return false;
+  for (int i = 0; i < 7; i++) {
+    int starszy = Wire.read();               // najpierw starszy bajt, potem młodszy
+    int mlodszy = Wire.read();
+    s[i] = (int16_t)((starszy << 8) | mlodszy);
+  }
+  return true;
+}
+
+void czytajMPU() {
+  if (!mpu_ok) return;
   int16_t s[7];
-  for (int i = 0; i < 7; i++) s[i] = (Wire.read() << 8) | Wire.read();
+  if (!czytajSurowe(s)) return;
   for (int i = 0; i < 3; i++) {
     akc[i] = s[i] / LSB_NA_G;
     zyro[i] = s[i + 4] / LSB_NA_ST;          // s[3] to temperatura
@@ -242,24 +307,64 @@ void wypisz() {
 
 // ================== KOMENDY ==================
 bool chce_test = false;
+bool chce_wibracje = false;
 
 String linia = "";
 
 void obsluzLinie() {
   char z = linia.charAt(0);
   float liczba = linia.substring(1).toFloat();
-  (void)liczba;   // w TRYB_ESC_RC nieużywana
   if (z == 'u' || z == 'U') {
-    if (krok_kalibracji != 0) {
-      Serial.println("Trwa kalibracja. Dokończ ją (k) albo przerwij (x).");
+    if (millis() - czas_zera < CZAS_STARTU_ESC_MS) {
+      Serial.println("Chwila! ESC się uruchamiają. Wpisz u za 3 sekundy.");
       return;
     }
     uzbrojony = true;
     Serial.println("UZBROJONY! Uwaga na śmigła. Wpisz t, żeby zacząć test.");
     pokazStan();
   } else if (z == 't' || z == 'T') {
-    if (uzbrojony) chce_test = true;
-    else Serial.println("Najpierw uzbrój: wpisz u");
+    if (uzbrojony) {
+      for (int i = 0; i < 4; i++) moc_zadana[i] = 0;
+      chce_test = true;
+    } else {
+      Serial.println("Najpierw uzbrój: wpisz u");
+    }
+  } else if (z == 'm' || z == 'M') {
+    // "m 3 30": pierwsza liczba = silnik (0 = wszystkie), druga = moc [%]
+    String reszta = linia.substring(1);
+    reszta.trim();
+    int spacja = reszta.indexOf(' ');
+    int nr = reszta.substring(0, spacja).toInt();
+    float m = spacja > 0 ? reszta.substring(spacja + 1).toFloat() : -1;
+    if (!uzbrojony) {
+      Serial.println("Najpierw uzbrój: wpisz u");
+    } else if (nr < 0 || nr > 4 || m < 0 || m > MOC_TESTU) {
+      Serial.println("Np. m 3 30 (M3 na 30%) albo m 0 30 (wszystkie). Moc 0.." + String(MOC_TESTU, 0));
+    } else {
+      for (int i = 0; i < 4; i++) {
+        if (nr == 0 || nr == i + 1) moc_zadana[i] = m;
+      }
+      Serial.println(nr == 0 ? "Wszystkie -> " + String(m, 0) + "%"
+                             : "M" + String(nr) + " -> " + String(m, 0) + "%");
+    }
+  } else if (z == 'w' || z == 'W') {
+    if (!uzbrojony) {
+      Serial.println("Najpierw uzbrój: wpisz u");
+    } else if (!mpu_ok) {
+      Serial.println("MPU6050 nie działa. Sprawdź kabel i wpisz s (po x).");
+    } else {
+      for (int i = 0; i < 4; i++) moc_zadana[i] = 0;
+      chce_wibracje = true;
+    }
+  } else if (z == 'd' || z == 'D') {
+    int n = (int)liczba;
+    if (!mpu_ok) Serial.println("MPU6050 nie działa.");
+    else if (n < 0 || n > 6 || linia.length() < 2) Serial.println("Np. d 3 (44 Hz). 0 = bez filtra, 6 = 5 Hz.");
+    else {
+      dlpf = n;
+      zapiszMPU(0x1A, dlpf);
+      Serial.println("DLPF = " + String(dlpf));
+    }
   } else if (z == 's' || z == 'S') {
     if (!uzbrojony) startCzujnikow();
   } else if (z == 'f' || z == 'F') {
@@ -274,26 +379,8 @@ void obsluzLinie() {
       Serial.println("PWM: " + String(pwm_hz) + " Hz");
     }
 #endif
-  } else if (z == 'k' || z == 'K') {
-#ifndef TRYB_ESC_RC
-    Serial.println("Kalibracja jest tylko w TRYB_ESC_RC.");
-#else
-    if (uzbrojony) {
-      Serial.println("Najpierw x (rozbrój), potem k.");
-    } else if (krok_kalibracji == 0) {
-      krok_kalibracji = 1;
-      impulsWszystkie(2000);
-      Serial.println("KALIBRACJA: wysyłam PEŁNY GAZ (2000 us). Śmigła zdjęte?");
-      Serial.println("Teraz WŁĄCZ zasilanie ESC. Po piknięciach od razu wpisz k.");
-    } else {
-      krok_kalibracji = 0;
-      impulsWszystkie(1000);
-      Serial.println("KALIBRACJA: wysyłam ZERO (1000 us). Po długim piknięciu gotowe.");
-      Serial.println("Wyłącz i włącz zasilanie ESC, potem u, t.");
-    }
-#endif
   } else {
-    Serial.println("Znam komendy: u, t, x, s, k, f <Hz>");
+    Serial.println("Znam komendy: u, t, w, x, s, m <nr> <moc>, d <0-6>, f <Hz>");
   }
 }
 
@@ -316,7 +403,8 @@ void obsluzSerial() {
 // Wszystko, co dzieje się „w tle”: komendy, BOOT, czujniki, wypisywanie.
 void pilnuj() {
   obsluzSerial();
-  if ((uzbrojony || krok_kalibracji != 0) && digitalRead(PIN_STOP) == LOW) stop("przycisk BOOT");
+  if (uzbrojony && digitalRead(PIN_STOP) == LOW) stop("przycisk BOOT");
+  if (cichy) return;            // test wibracji: magistrala I2C tylko dla MPU, tabela bez wtrąceń
   czytajLaser();
   if (millis() - czas_wypisu >= CO_ILE_MS) {
     czas_wypisu = millis();
@@ -325,7 +413,15 @@ void pilnuj() {
   }
 }
 
-// Płynnie zmienia moc silnika nr od..do w czasie ms. False = był STOP.
+// Ustawia moc jednego silnika (nr 0..3 = M1..M4) albo wszystkich (nr 4).
+void ustawGrupe(int nr, float m) {
+  for (int i = 0; i < 4; i++) {
+    if (nr == 4 || nr == i) wyslijMoc(i, m);
+  }
+}
+
+// Płynnie zmienia moc silnika nr (0..3, albo 4 = wszystkie) od..do w czasie ms.
+// False = był STOP.
 bool plynnie(int nr, float od, float do_mocy, unsigned long ms) {
   unsigned long start = millis();
   while (true) {
@@ -333,11 +429,99 @@ bool plynnie(int nr, float od, float do_mocy, unsigned long ms) {
     if (!uzbrojony) return false;
     unsigned long minelo = millis() - start;
     if (minelo >= ms) break;
-    wyslijMoc(nr, od + (do_mocy - od) * minelo / ms);
+    ustawGrupe(nr, od + (do_mocy - od) * minelo / ms);
     delay(2);
   }
-  wyslijMoc(nr, do_mocy);
+  ustawGrupe(nr, do_mocy);
   return true;
+}
+
+// ================== TEST WIBRACJI ==================
+// Przez ms milisekund czyta MPU6050 najszybciej, jak się da, i liczy
+// odchylenie standardowe każdej osi (jak bardzo odczyty skaczą).
+// Wynik trafia do wib_odch, wib_przester, wib_hz. False = był STOP.
+bool zmierzWibracje(unsigned long ms) {
+  double suma[6] = {0, 0, 0, 0, 0, 0};
+  double suma_kw[6] = {0, 0, 0, 0, 0, 0};
+  long n = 0;
+  wib_przester = 0;
+  unsigned long start = millis();
+  while (millis() - start < ms) {
+    pilnuj();                                // komendy, x i BOOT działają cały czas
+    if (!uzbrojony) return false;
+    int16_t s[7];
+    if (!czytajSurowe(s)) continue;
+    for (int k = 0; k < 6; k++) {
+      int16_t v = s[k < 3 ? k : k + 1];      // s[3] to temperatura – pomijamy
+      if (v == 32767 || v == -32768) wib_przester++;
+      double x = (k < 3) ? v / LSB_NA_G : v / LSB_NA_ST;
+      suma[k] += x;
+      suma_kw[k] += x * x;
+    }
+    n++;
+  }
+  for (int k = 0; k < 6; k++) {
+    if (n == 0) { wib_odch[k] = -1; continue; }   // brak odczytów
+    double srednia = suma[k] / n;
+    double wariancja = suma_kw[k] / n - srednia * srednia;
+    wib_odch[k] = sqrt(wariancja > 0 ? wariancja : 0);
+  }
+  wib_hz = n * 1000 / ms;
+  return true;
+}
+
+void wypiszWiersz(String nazwa) {
+  Serial.print(nazwa);
+  Serial.print("\t");
+  for (int k = 0; k < 6; k++) {
+    Serial.print(wib_odch[k], k < 3 ? 2 : 1);
+    Serial.print("\t");
+  }
+  Serial.print(wib_przester);
+  Serial.print("\t");
+  Serial.print(wib_hz);
+  Serial.print("\t");
+  float najgorsze = max(wib_odch[0], max(wib_odch[1], wib_odch[2]));
+  if (wib_hz == 0) Serial.println("BRAK DANYCH z MPU6050");
+  else if (wib_przester > 0 || najgorsze > AKC_ZLE_G) Serial.println("ŹLE");
+  else if (najgorsze > AKC_DOBRZE_G) Serial.println("UWAGA");
+  else Serial.println("OK");
+}
+
+// Spokój, potem M1..M4 i wszystkie razem, każdy na mocach z POZIOMY_WIBRACJI.
+bool testWibracjiKroki() {
+  Serial.println();
+  Serial.println("TEST WIBRACJI. Odchylenie standardowe: akc w g, żyro w °/s. DLPF = " + String(dlpf));
+  Serial.println("krok\takcX\takcY\takcZ\tżyroX\tżyroY\tżyroZ\tprzester\tHz\tocena");
+  if (!plynnie(4, 0, 0, CZAS_USTALANIA_MS)) return false;
+  if (!zmierzWibracje(CZAS_POMIARU_WIBRACJI_MS)) return false;
+  wypiszWiersz("spokój");
+  for (int nr = 0; nr <= 4; nr++) {          // 0..3 = M1..M4, 4 = wszystkie razem
+    float poprzednia = 0;
+    for (int p = 0; p < ILE_POZIOMOW; p++) {
+      float m = min((float)POZIOMY_WIBRACJI[p], MOC_TESTU);
+      if (!plynnie(nr, poprzednia, m, 1000)) return false;          // płynnie do nowej mocy
+      if (!plynnie(nr, m, m, CZAS_USTALANIA_MS)) return false;     // obroty się ustalają
+      if (!zmierzWibracje(CZAS_POMIARU_WIBRACJI_MS)) return false;
+      String kto = "razem";
+      if (nr < 4) kto = "M" + String(nr + 1);
+      wypiszWiersz(kto + " " + String(m, 0) + "%");
+      poprzednia = m;
+    }
+    if (!plynnie(nr, poprzednia, 0, 1000)) return false;
+    if (!plynnie(nr, 0, 0, PRZERWA_MS)) return false;
+  }
+  return true;
+}
+
+void testWibracji() {
+  cichy = true;
+  bool caly = testWibracjiKroki();
+  cichy = false;
+  ustawGrupe(4, 0);
+  for (int i = 0; i < 4; i++) moc_zadana[i] = 0;   // komenda m wpisana w trakcie testu nie rusza silników
+  if (caly) Serial.println("Koniec testu wibracji. Porównaj wiersze z wierszem „spokój”.");
+  else Serial.println("Test wibracji przerwany.");
 }
 
 void testSilnikow() {
@@ -352,17 +536,31 @@ void testSilnikow() {
   Serial.println("Test skończony. Wpisz t, żeby powtórzyć, albo x.");
 }
 
+// Komenda m: moc płynnie dąży do moc_zadana (najwyżej RAMPA_M % na sekundę).
+void rampaM() {
+  float dt = (millis() - czas_rampy) / 1000.0;
+  czas_rampy = millis();
+  if (!uzbrojony) return;
+  float krok = RAMPA_M * dt;
+  for (int i = 0; i < 4; i++) {
+    float m = moc[i];
+    if (m < moc_zadana[i]) m = min(m + krok, moc_zadana[i]);
+    else m = max(m - krok, moc_zadana[i]);
+    if (m != moc[i]) wyslijMoc(i, m);
+  }
+}
+
 void setup() {
   silnikiNaZero();           // NAJPIERW silniki na 0!
+  silnikiStart();            // od razu impulsy „stop” – ESC się uzbrajają
   Serial.begin(115200);
   delay(1000);
-  silnikiStart();
   Wire.begin(PIN_SDA, PIN_SCL);
   Wire.setClock(100000);     // kabel I2C ok. 1 m
   Wire.setTimeOut(50);
   Serial.println("TEST DRONA");
   startCzujnikow();
-  Serial.println("Komendy: u = uzbrój, t = test silników, x = STOP, s = skan I2C, k = kalibracja ESC, f 1000 = PWM 1000 Hz.");
+  Serial.println("Komendy: u = uzbrój, t = test silników, w = test wibracji, m 3 30 = M3 na 30%, m 0 30 = wszystkie, d 3 = filtr MPU, x = STOP, s = skan I2C, f 1000 = PWM 1000 Hz.");
 #ifndef TRYB_ESC_RC
   Serial.println("PWM: " + String(pwm_hz) + " Hz");
 #endif
@@ -372,7 +570,16 @@ void loop() {
   pilnuj();
   if (chce_test) {
     chce_test = false;
+    for (int i = 0; i < 4; i++) wyslijMoc(i, 0);   // wyłącz to, co ustawiła komenda m
     testSilnikow();
     for (int i = 0; i < 4; i++) wyslijMoc(i, 0);
+    czas_rampy = millis();
   }
+  if (chce_wibracje) {
+    chce_wibracje = false;
+    ustawGrupe(4, 0);                        // wyłącz to, co ustawiła komenda m
+    testWibracji();
+    czas_rampy = millis();
+  }
+  rampaM();
 }

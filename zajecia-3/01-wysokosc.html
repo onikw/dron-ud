@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomiar wysokości · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z3-01" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 3 › Rozdział 1</div>
+<h1>Pomiar wysokości</h1>
+  <div class="dla-chetnych"><div><strong>Zaczynamy od czujników.</strong> Na zajęciach 2 nie starczyło na nie czasu, więc robimy je dziś – razem, krok po kroku. Silniki będą zaraz potem.</div></div>
+  <p class="wstep">Żeby dron mógł trzymać wysokość, musi wiedzieć, jak wysoko jest. Zmierzy to światłem.</p>
+
+  <section class="krok" id="tof" data-odhacz="Rozumiem">
+    <h2><span class="nr">1</span>Czas lotu światła</h2>
+    <p>Czujnik wysyła krótki błysk niewidzialnego światła i mierzy, po jakim czasie światło wróci odbite od podłogi. To <strong>czas lotu</strong> (po angielsku Time of Flight, ToF).</p>
+<pre class="bez-dymkow"><code>  [czujnik] ----błysk---->  |
+            &lt;---odbicie---  |  podłoga
+            |&lt;-- odległość -&gt;|</code></pre>
+    <p><code>odległość = prędkość światła × czas ÷ 2</code> – dzielimy przez 2, bo światło leci tam i z powrotem. Światło pokonuje 1 mm w około 3 bilionowe części sekundy, więc czujnik mierzy naprawdę maleńkie czasy.</p>
+    <p class="analogia"><strong>Analogia:</strong> echo w górach. Krzyczysz i liczysz, po ilu sekundach usłyszysz odpowiedź. Im dłużej, tym dalej jest skała.</p>
+    <ul>
+      <li><strong>Zasięg</strong> – do około <span data-k="czujnikOdleglosci.zasiegMm">1200</span> mm.</li>
+      <li><strong>Budżet czasu 33 ms</strong> – tyle trwa jeden pomiar, czyli około 30 pomiarów na sekundę.</li>
+      <li>Gdy czujnik <strong>nic nie widzi</strong> (za daleko, za słabe odbicie), podaje około 8190 mm. Program pokazuje wtedy na wykresie 0.</li>
+    </ul>
+  </section>
+
+  <section class="krok" id="kod">
+    <h2><span class="nr">2</span>Wgraj program</h2>
+    <p>Ten program używa biblioteki <strong><span data-k="czujnikOdleglosci.biblioteka">VL53L0X (Pololu)</span></strong>. Trzeba ją najpierw zainstalować:</p>
+    <ol>
+      <li>W Arduino IDE kliknij ikonę <strong>książek</strong> na lewym pasku (Menedżer bibliotek).</li>
+      <li>Wpisz <code>VL53L0X</code>.</li>
+      <li>Znajdź bibliotekę <strong>„VL53L0X” od Pololu</strong> i kliknij <strong>Instaluj</strong>.</li>
+    </ol>
+    <p>Uważaj na podobne nazwy: potrzebna jest <strong>VL53L0X</strong> (z zerem), a nie VL53L1X.</p>
+    <div data-szkic="uczen/L03_wysokosc"></div>
+  </section>
+
+  <section class="krok" id="plotter">
+    <h2><span class="nr">3</span>Otwórz Serial Plotter</h2>
+    <p>Zamknij Serial Monitor i otwórz <strong>Narzędzia → Serial Plotter</strong> (115200). Płytka wysyła liczby w formacie <code>nazwa:wartość</code>, a Plotter rysuje z nich wykres na żywo.</p>
+    <p>Powoli przesuwaj drona w górę i w dół po prowadnicy. Linia <code>odleglosc_mm</code> powinna iść za nim.</p>
+  </section>
+
+  <section class="krok" id="krok-po-kroku" data-odhacz="Rozumiem">
+    <h2><span class="nr">4</span>Co robi program – krok po kroku</h2>
+    <p>Program wygląda na długi, ale robi tylko kilka rzeczy. Przejdziemy po nim kawałek po kawałku. Numerki ① ② ③ w kodzie pokazują, której linijki dotyczy wyjaśnienie pod spodem.</p>
+    <p><strong>Cały program w jednym zdaniu:</strong> uruchom laser, a potem w kółko – gdy jest nowy pomiar, wyślij go na wykres.</p>
+<pre class="bez-dymkow"><code>setup() – RAZ, zaraz po włączeniu:
+   1. otwórz rozmowę z komputerem
+   2. uruchom laser (próbuj, aż się uda)
+
+loop() – W KÓŁKO, bez końca:
+   1. jest nowy pomiar?  nie → zacznij od nowa
+   2. odczytaj go
+   3. sprawdź, czy dobry
+   4. wyślij na wykres</code></pre>
+
+    <div class="ramka info"><span class="tytul">Ściąga: jak czytać kod</span>
+      <div class="tabela-kontener"><table class="sciaga">
+        <thead><tr><th>W kodzie</th><th>Czytaj tak</th></tr></thead>
+        <tbody>
+          <tr><td><code>;</code></td><td>koniec polecenia – jak kropka na końcu zdania</td></tr>
+          <tr><td><code>{ … }</code></td><td>początek i koniec bloku: wszystko w środku należy do funkcji, do <code>if</code> albo do pętli</td></tr>
+          <tr><td><code>// …</code></td><td>komentarz – notatka dla ludzi, płytka ją pomija</td></tr>
+          <tr><td><code>=</code></td><td>„włóż do pudełka”: <code>mm = 312</code> wkłada liczbę 312 do pudełka o nazwie <code>mm</code></td></tr>
+          <tr><td><code>!</code></td><td>„nie”: <code>!dobry</code> czytamy „nie dobry”</td></tr>
+          <tr><td><code>&amp;&amp;</code></td><td>„i” – oba warunki muszą być spełnione</td></tr>
+          <tr><td><code>nazwa()</code></td><td>wykonaj funkcję (przepis) o tej nazwie</td></tr>
+          <tr><td><code>laser.init()</code></td><td>„laserze, uruchom się” – kropka znaczy, że mówimy do lasera</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">1. Na górze: biblioteki i stałe</span>
+      <div class="kod"><pre><code>#include &lt;Wire.h&gt;      // ①
+#include &lt;VL53L0X.h&gt;   // ①
+
+const int PIN_SDA = 6;   // ②
+const int PIN_SCL = 7;
+const int DLON_MM = 0;   // ③</code></pre></div>
+      <div class="co">
+        <p>① <code>#include</code> znaczy „dołącz gotowy kod”. Ktoś już napisał, jak rozmawiać z czujnikami, więc nie musimy pisać tego od zera. <code>Wire.h</code> umie rozmawiać przez I2C (dwa przewody: SDA i SCL), a <code>VL53L0X.h</code> zna język naszego lasera.</p>
+        <p>② Tę linijkę czytamy słowo po słowie:</p>
+        <div class="tabela-kontener"><table>
+          <tbody>
+            <tr><td><code>const</code></td><td>stała – ta liczba nie zmieni się, dopóki program działa</td></tr>
+            <tr><td><code>int</code></td><td>liczba całkowita (bez przecinka)</td></tr>
+            <tr><td><code>PIN_SDA</code></td><td>nazwa, którą sami wymyśliliśmy, żeby było wiadomo, co to za liczba</td></tr>
+            <tr><td><code>= 6</code></td><td>wartość: przewód SDA jest wpięty w pin 6</td></tr>
+            <tr><td><code>;</code></td><td>koniec polecenia</td></tr>
+          </tbody>
+        </table></div>
+        <p>Po co nazwa? Dalej w programie piszemy <code>PIN_SDA</code> zamiast 6, więc od razu widać, o co chodzi. A gdy przepniesz przewód, zmieniasz liczbę tylko w jednym miejscu.</p>
+        <p>③ Tak samo działa <code>DLON_MM</code>. Teraz ma 0, a w zadaniu 1 wpiszesz tu swój wynik.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">2. Czujnik dostaje imię</span>
+      <div class="kod"><pre><code>VL53L0X laser;   // nasz czujnik</code></pre></div>
+      <div class="co">
+        <p>Tworzymy czujnik w programie i dajemy mu imię <code>laser</code>. <code>VL53L0X</code> to rodzaj czujnika (tak jak <code>int</code> to rodzaj liczby), a <code>laser</code> to imię, które sami wybraliśmy.</p>
+        <p>Od teraz mówimy do czujnika po imieniu, z kropką: <code>laser.init()</code> – „laserze, uruchom się”, <code>laser.startContinuous()</code> – „laserze, mierz bez przerwy”.</p>
+        <p class="analogia"><strong>Analogia:</strong> pies ma na imię Burek. Mówisz „Burek, siad!” – w kodzie byłoby to <code>burek.siad()</code>.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">3. laserStart() – uruchomienie lasera</span>
+      <div class="kod"><pre><code>bool laserStart() {                          // ①
+  Wire.begin(PIN_SDA, PIN_SCL);              // ②
+  Wire.setClock(100000);                     // ③
+  Wire.setTimeOut(50);                       // ④
+  laser.setTimeout(500);                     // ④
+  if (!laser.init()) return false;           // ⑤
+  laser.setMeasurementTimingBudget(33000);   // ⑥
+  laser.startContinuous();                   // ⑦
+  return true;                               // ⑧
+}</code></pre></div>
+      <div class="co">
+        <p>① To jest <strong>funkcja</strong>, czyli przepis z nazwą. Wszystko między <code>{</code> a <code>}</code> to kroki przepisu. Słowo <code>bool</code> przed nazwą znaczy, że na końcu przepis odpowiada „tak” (<code>true</code>) albo „nie” (<code>false</code>). Tutaj odpowiada na pytanie: „Udało się uruchomić laser?”</p>
+        <div class="tabela-kontener"><table>
+          <tbody>
+            <tr><td>②</td><td>Włącz I2C na pinach 6 (SDA) i 7 (SCL).</td></tr>
+            <tr><td>③</td><td>Ustaw prędkość rozmowy: 100 000 bitów na sekundę. Przez długi kabel z drona wolniej znaczy pewniej.</td></tr>
+            <tr><td>④</td><td>Nie czekaj w nieskończoność: jeśli czujnik nie odpowie w ciągu 50 ms (laser – w ciągu 500 ms), przestań czekać. Bez tego program zawiesiłby się na zawsze, gdyby kabel się odpiął.</td></tr>
+            <tr><td>⑤</td><td><strong>Najważniejsza linijka.</strong> <code>laser.init()</code> próbuje uruchomić laser i odpowiada <code>true</code> albo <code>false</code>. Czytamy: „<strong>jeśli</strong> laser <strong>nie</strong> uruchomił się, <strong>przerwij</strong> i odpowiedz false”. <code>return</code> kończy funkcję od razu – dalsze linijki już się nie wykonają.</td></tr>
+            <tr><td>⑥</td><td>Jeden pomiar ma trwać 33 000 mikrosekund, czyli 33 ms. Dłużej = dokładniej, krócej = częściej.</td></tr>
+            <tr><td>⑦</td><td>Mierz bez przerwy, samodzielnie. Nie trzeba prosić o każdy pomiar.</td></tr>
+            <tr><td>⑧</td><td>Doszliśmy do końca, więc wszystko się udało – odpowiedz <code>true</code>.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">4. setup() – próbuj, aż się uda</span>
+      <div class="kod"><pre><code>void setup() {
+  Serial.begin(115200);         // ①
+  delay(1000);                  // ②
+  while (!laserStart()) {       // ③
+    Serial.println("Nie widzę lasera! …");
+    delay(2000);
+  }
+  Serial.println("L03: laser działa.");   // ④
+}</code></pre></div>
+      <div class="co">
+        <p><code>setup()</code> wykonuje się <strong>raz</strong>, zaraz po włączeniu płytki albo po wgraniu programu. Słowo <code>void</code> znaczy, że ta funkcja niczego nie odpowiada – tylko coś robi.</p>
+        <p>① Otwórz rozmowę z komputerem przez kabel USB. 115200 to prędkość. W Serial Monitorze i w Plotterze musi być ustawiona ta sama liczba, inaczej zobaczysz krzaczki.</p>
+        <p>② Poczekaj 1000 ms, czyli 1 sekundę, żeby komputer zdążył się połączyć.</p>
+        <p>③ <code>while</code> znaczy „dopóki”. Czytamy: „<strong>dopóki</strong> laser się <strong>nie</strong> uruchomił: napisz komunikat, poczekaj 2 sekundy i spróbuj jeszcze raz”. Funkcja <code>laserStart()</code> w nawiasie wykonuje się przy każdym okrążeniu od nowa – to właśnie jest ta kolejna próba.</p>
+        <p>④ Tu program dochodzi dopiero wtedy, gdy laser działa.</p>
+        <p><strong>Co zobaczysz:</strong> gdy kabel jest odpięty, co 2 sekundy pojawia się „Nie widzę lasera!”. Gdy go podepniesz – „L03: laser działa.”. Program sam rusza dalej, bez naciskania RST.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">5. pomiarGotowy() – czy jest już nowy wynik?</span>
+      <div class="kod"><pre><code>bool pomiarGotowy() {
+  return (laser.readReg(VL53L0X::RESULT_INTERRUPT_STATUS) &amp; 0x07) != 0;
+}</code></pre></div>
+      <div class="co">
+        <p>Tej linijki <strong>nie musisz</strong> rozumieć znak po znaku. Wystarczy wiedzieć, co robi: pyta laser „Masz już nowy pomiar?” i odpowiada <code>true</code> albo <code>false</code>.</p>
+        <p>Po co? Pomiar trwa 33 ms. Gdybyśmy na niego czekali, program stałby w miejscu i nic innego by nie robił. A tak tylko zerkamy i od razu wracamy.</p>
+        <p class="analogia"><strong>Analogia:</strong> ciasto w piekarniku. Nie stoisz przy nim przez pół godziny – co jakiś czas zerkasz przez szybkę, czy już gotowe.</p>
+        <p><em>Dla ciekawych:</em> <code>readReg</code> czyta jedną szufladkę (rejestr) w laserze. Gdy pomiar jest gotowy, laser zapala w niej znacznik. <code>&amp; 0x07</code> wybiera z szufladki trzy najmłodsze bity, a <code>!= 0</code> sprawdza, czy któryś jest zapalony.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">6. loop(), część 1 – odczytaj i sprawdź</span>
+      <div class="kod"><pre><code>void loop() {
+  // ①
+  if (pomiarGotowy()) {
+    // ②
+    int mm = laser.readRangeContinuousMillimeters();
+    // ③
+    bool dobry = !laser.timeoutOccurred() &amp;&amp; mm &lt; NIC_NIE_WIDZI_MM;</code></pre></div>
+      <div class="co">
+        <p><code>loop()</code> wykonuje się <strong>w kółko, bez końca</strong> – tysiące razy na sekundę.</p>
+        <p>① <code>if</code> znaczy „jeśli”. Jeśli jest nowy pomiar, zrób to, co jest w nawiasach klamrowych. Jeśli nie – nic nie rób i zacznij <code>loop()</code> od nowa. Prawie zawsze odpowiedź brzmi „nie”, a mniej więcej 30 razy na sekundę „tak”.</p>
+        <p>② Czytamy: „weź pudełko na liczbę całkowitą (<code>int</code>), nazwij je <code>mm</code> i włóż do niego odległość odczytaną z lasera”. Długa nazwa funkcji to po angielsku „odczytaj odległość z ciągłego pomiaru, w milimetrach”.</p>
+        <p>③ Pudełko <code>bool</code> mieści tylko „tak” albo „nie”. Pomiar jest dobry, gdy spełnione są <strong>oba</strong> warunki (<code>&amp;&amp;</code> = „i”):</p>
+        <ul>
+          <li><code>!laser.timeoutOccurred()</code> – laser <strong>nie</strong> spóźnił się z odpowiedzią,</li>
+          <li><code>mm &lt; NIC_NIE_WIDZI_MM</code> – wynik jest mniejszy niż 8000, czyli czujnik naprawdę coś widzi.</li>
+        </ul>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Co się stało</th><th><code>mm</code></th><th><code>dobry</code></th><th>Na wykresie</th></tr></thead>
+          <tbody>
+            <tr><td>dłoń 31 cm nad laserem</td><td>312</td><td>true</td><td>312</td></tr>
+            <tr><td>nic nad laserem (za daleko)</td><td>8190</td><td>false</td><td>0</td></tr>
+            <tr><td>laser nie odpowiedział na czas</td><td>65535</td><td>false</td><td>0</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">7. loop(), część 2 – wyślij na wykres</span>
+      <div class="kod"><pre><code>    Serial.print("odleglosc_mm:");     // ①
+    Serial.print(dobry ? mm : 0);      // ②
+    Serial.print(",dlon:");
+    Serial.print(DLON_MM);
+    Serial.print(",najblizej:");
+    Serial.print(NAJBLIZEJ_MM);
+    Serial.print(",najdalej:");
+    Serial.println(NAJDALEJ_MM);       // ③
+  }
+}</code></pre></div>
+      <div class="co">
+        <p>① <code>print</code> znaczy „napisz i zostań w tej samej linijce”. Napis w cudzysłowie płytka wysyła dokładnie tak, jak jest.</p>
+        <p>② <code>dobry ? mm : 0</code> to skrócone „jeśli”: „<strong>czy</strong> pomiar dobry? <strong>Jeśli tak</strong> – wyślij <code>mm</code>, <strong>jeśli nie</strong> – wyślij 0”.</p>
+        <p>③ <code>println</code> znaczy „napisz i przejdź do nowej linijki” (<em>ln</em> od angielskiego <em>line</em> – linia). Nowa linijka to nowy punkt na wykresie.</p>
+        <p>Wszystkie te polecenia razem wysyłają jedną linijkę, na przykład:</p>
+        <div class="przyklad-wyjscia">odleglosc_mm:312,dlon:0,najblizej:0,najdalej:0</div>
+        <p>Serial Plotter czyta ją tak: przed dwukropkiem jest nazwa linii, po dwukropku jej wartość, a przecinek oddziela kolejne linie. Dlatego na wykresie są 4 linie: jedna rusza się razem z dłonią, a trzy są płaskie – to Twoje stałe z zadań (na razie wszystkie mają 0).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="krok" id="zadania">
+    <h2><span class="nr">5</span>Zadania</h2>
+    <p>We wszystkich trzech zadaniach robisz to samo: <strong>mierzysz</strong>, <strong>wpisujesz</strong> liczbę do stałej na górze programu i <strong>wgrywasz</strong> program jeszcze raz. Wpisana liczba pojawi się na wykresie jako pozioma linia, więc łatwo porównać ją z pomiarem.</p>
+    <ol>
+      <li><strong>Dłoń.</strong> Trzymaj dłoń nieruchomo nad laserem i odczytaj <code>odleglosc_mm</code> (w Serial Monitorze widać dokładną liczbę). Wpisz ją w <code>DLON_MM</code>, wgraj program i sprawdź linijką, czy się zgadza.
+        <div class="kod"><pre><code>// PRZED:
+const int DLON_MM = 0;
+// PO (to tylko przykład – wpisz SWÓJ wynik):
+const int DLON_MM = 150;</code></pre></div>
+      </li>
+      <li><strong>Najbliżej.</strong> Zbliżaj dłoń powoli do lasera i porównuj z linijką. Przy jakiej najmniejszej odległości wynik jeszcze się zgadza? Wpisz ją w <code>NAJBLIZEJ_MM</code>. Bardzo blisko laser zaczyna się mylić – sprawdź, od ilu milimetrów.</li>
+      <li><strong>Najdalej.</strong> Z jakiej największej odległości czujnik widzi jasną kartkę? (Gdy jest za daleko, wykres spada do 0.) Wpisz ją w <code>NAJDALEJ_MM</code>. Potem sprawdź ciemną kartkę – widzi ją z tak samo daleka?</li>
+    </ol>
+    <div class="ramka wskazowka"><span class="tytul">Coś nie działa?</span>
+      <ul>
+        <li><strong>Wykres stoi na 0</strong> – laser nic nie widzi: nad nim nic nie ma albo jest za daleko. Podłóż dłoń.</li>
+        <li><strong>„Nie widzę lasera!”</strong> – sprawdź kabel z drona. Wgraj skaner L02 i zobacz, czy znajduje adres 0x29.</li>
+        <li><strong>Krzaczki zamiast liczb</strong> – w Serial Monitorze lub Plotterze ustaw prędkość 115200.</li>
+        <li><strong>Błąd „VL53L0X.h: No such file”</strong> – nie ma biblioteki. Zainstaluj ją (krok 2).</li>
+      </ul>
+    </div>
+    <div class="ramka info"><span class="tytul">Zapamiętaj</span>
+      <ol>
+        <li><code>setup()</code> wykonuje się raz, a <code>loop()</code> – w kółko.</li>
+        <li>Laser mierzy czas lotu światła, około 30 razy na sekundę, do około 1,2 m.</li>
+        <li>Nie każdy pomiar jest dobry. Program sprawdza go, zanim wyśle (około 8190 = „nic nie widzę”).</li>
+      </ol>
+    </div>
+    <div data-quiz="laser"></div>
+  </section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/szkice.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

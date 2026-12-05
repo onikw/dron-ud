@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PWM i dioda · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z3-04" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 3 › Rozdział 4</div>
+<h1>PWM i dioda</h1>
+  <p class="wstep">Na zajęciach 2 przesuwaliście suwak wypełnienia. Teraz zrobimy PWM naprawdę – najpierw „ręcznie” i bardzo wolno, żeby było widać każde włączenie, a potem sprzętem.</p>
+
+  <section class="krok" id="jak" data-odhacz="Rozumiem">
+    <h2><span class="nr">1</span>Jak działa program</h2>
+<pre class="bez-dymkow"><code> 25%:  _       _       _
+      | |_____| |_____| |_____
+ 50%:  ___     ___     ___
+      |   |___|   |___|   |___
+ 75%:  _____   _____   _____
+      |     |_|     |_|     |_
+      |&lt;-----&gt;|
+        okres</code></pre>
+    <ol>
+      <li><strong>PWM ręcznie i bardzo wolno</strong> – okres 2 sekundy. Widać, jak dioda się włącza i wyłącza, a na Plotterze rysuje się prostokąt 0/1.</li>
+      <li><strong>Coraz szybciej</strong> – aż do 5 ms. W pewnej chwili oko przestaje widzieć mruganie i widzi tylko słabsze światło.</li>
+      <li><strong>PWM sprzętowy (LEDC)</strong> – płytka mruga sama, 5000 razy na sekundę, a program może robić coś innego.</li>
+    </ol>
+    <p>Dioda RGB jest na płytce. Opcjonalnie możesz wpiąć zewnętrzną diodę: pin 22 → rezystor 220 Ω → dłuższa nóżka diody, krótsza → GND.</p>
+  </section>
+
+  <section class="krok" id="kod">
+    <h2><span class="nr">2</span>Wgraj program i otwórz Serial Plotter</h2>
+    <div data-szkic="uczen/L05_pwm_dioda"></div>
+    <p>Na wykresie: <code>stan</code> to prostokąt 0/1, a <code>srednia</code> to jasność, którą widzi oko. Przy szybkich etapach wykres robi się poszarpany – Plotter rysuje punkt co 20 ms i nie nadąża, tak samo jak oko.</p>
+  </section>
+
+  <section class="krok" id="krok-po-kroku" data-odhacz="Rozumiem">
+    <h2><span class="nr">3</span>Co robi program – krok po kroku</h2>
+    <p>Numerki ① ② ③ w kodzie pokazują, której linijki dotyczy wyjaśnienie pod spodem.</p>
+    <p><strong>Cały program w jednym zdaniu:</strong> najpierw sam mruga diodą, coraz szybciej, a potem oddaje mruganie sprzętowi i tylko ustawia jasność.</p>
+<pre class="bez-dymkow"><code>setup() – RAZ, zaraz po włączeniu:
+   1. przygotuj diody
+   2. mrugaj „ręcznie”: 9 etapów, coraz szybciej (razem ok. 36 s)
+   3. włącz PWM sprzętowy (LEDC)
+
+loop() – W KÓŁKO, bez końca:
+   1. ustaw jasność
+   2. poczekaj 15 ms</code></pre>
+
+    <div class="fragment">
+      <span class="etap">1. Konfiguracja: wypełnienie i lista okresów</span>
+      <div class="kod"><pre><code>const int WYPELNIENIE = 50;   // ①
+// ②
+const int OKRESY_MS[] = {2000, 1000, 500, 200, 100, 50, 20, 10, 5};
+const int ILE_ETAPOW = 9;     // ③</code></pre></div>
+      <div class="co">
+        <p>① Wypełnienie 50% znaczy: przez połowę każdego okresu dioda świeci, a przez drugą połowę nie.</p>
+        <p>② <strong>Tablica</strong> 9 okresów, od najwolniejszego do najszybszego: 2000 ms (2 sekundy) … 5 ms. Liczymy od zera: <code>OKRESY_MS[0]</code> to 2000, a <code>OKRESY_MS[8]</code> to 5.</p>
+        <p>③ Ile liczb jest w tablicy. Gdybyś dopisał okres, trzeba zmienić też tę liczbę.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">2. ustawDiode() – włącz albo wyłącz</span>
+      <div class="kod"><pre><code>void ustawDiode(bool wlaczona) {
+  if (wlaczona == stan_diody) return;             // ①
+  stan_diody = wlaczona;                          // ②
+  digitalWrite(LED_ZEW, wlaczona ? HIGH : LOW);   // ③
+  // … i to samo dla kolorowej diody na płytce
+}</code></pre></div>
+      <div class="co">
+        <p>① Jeśli dioda już jest w tym stanie – nic nie rób. Uwaga: <code>==</code> (dwa znaki) to <strong>pytanie</strong> „czy równe?”, a <code>=</code> (jeden znak) to <strong>wkładanie</strong> do pudełka. Łatwo je pomylić!</p>
+        <p>② Zapamiętaj nowy stan.</p>
+        <p>③ <code>HIGH</code> = włącz (na pinie jest 3,3 V), <code>LOW</code> = wyłącz (0 V). Kolorowa dioda na płytce ma w środku własny malutki sterownik, więc włącza się ją inną funkcją, ale robi to samo.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">3. etapReczny() – PWM zrobiony samemu</span>
+      <div class="kod"><pre><code>void etapReczny(long okres_ms, long czas_etapu_ms) {
+  long okres_us = okres_ms * 1000;                    // ①
+  long wlaczona_us = okres_us * WYPELNIENIE / 100;    // ②
+  unsigned long start = millis();
+  while (millis() - start &lt; czas_etapu_ms) {          // ③
+    long miejsce = micros() % okres_us;               // ④
+    ustawDiode(miejsce &lt; wlaczona_us);                // ⑤
+    // … co 20 ms punkt na wykres
+  }
+}</code></pre></div>
+      <div class="co">
+        <p>① Zamień milisekundy na mikrosekundy (1 ms = 1000 µs). Mikrosekundy są dokładniejsze.</p>
+        <p>② Przez ile mikrosekund w każdym okresie dioda ma świecić. Okres 2 s i wypełnienie 50% → świeci przez 1 s.</p>
+        <p>③ Powtarzaj, dopóki nie minie czas etapu (na przykład 4 s).</p>
+        <p>④ <strong>Najważniejsza linijka.</strong> <code>micros()</code> mówi, ile mikrosekund minęło od włączenia płytki. <code>%</code> to <strong>reszta z dzielenia</strong>. Reszta z dzielenia przez okres mówi, w którym miejscu okresu teraz jesteśmy.</p>
+        <p class="analogia"><strong>Analogia:</strong> zegar ze wskazówkami. Godzina 14:00 to na tarczy „2”, bo 14 ÷ 12 = 1 i reszta 2. Ile by godzin nie minęło, wskazówka jest zawsze gdzieś między 0 a 12. Tutaj tarcza ma długość jednego okresu.</p>
+        <p>⑤ Jesteśmy w pierwszej części okresu (<code>miejsce</code> mniejsze niż czas świecenia)? To świeć. W drugiej części – nie świeć.</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Czas od włączenia</th><th>Miejsce w okresie 2 s</th><th>Mniej niż 1 s?</th><th>Dioda</th></tr></thead>
+          <tbody>
+            <tr><td>0,5 s</td><td>0,5 s</td><td>tak</td><td>świeci</td></tr>
+            <tr><td>1,5 s</td><td>1,5 s</td><td>nie</td><td>nie świeci</td></tr>
+            <tr><td>2,3 s</td><td>0,3 s</td><td>tak</td><td>świeci</td></tr>
+            <tr><td>3,7 s</td><td>1,7 s</td><td>nie</td><td>nie świeci</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">4. setup() – 9 etapów, potem sprzęt</span>
+      <div class="kod"><pre><code>  for (int i = 0; i &lt; ILE_ETAPOW; i++) {           // ①
+    long czas = max(2L * OKRESY_MS[i], 4000L);     // ②
+    etapReczny(OKRESY_MS[i], czas);                // ③
+  }
+  ustawDiode(false);
+  ledcAttach(LED_ZEW, LEDC_HZ, LEDC_BITY);         // ④</code></pre></div>
+      <div class="co">
+        <p>① Pętla przez wszystkie 9 etapów: i = 0, 1, … 8.</p>
+        <p>② Każdy etap trwa 2 okresy, ale co najmniej 4 sekundy, żeby było co oglądać. <code>max</code> wybiera większą z dwóch liczb. Literka <code>L</code> przy liczbie znaczy „duża liczba” (long) – nie musisz się nią przejmować.</p>
+        <p>③ Mrugaj z okresem z tablicy.</p>
+        <p>④ <strong>Część 3:</strong> mruganie przejmuje <strong>LEDC</strong> – mały układ w ESP32, który sam mruga pinem 5000 razy na sekundę. Procesor jest wtedy wolny i może robić coś innego. To właśnie tak sterujemy silnikami.</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Okres</th><th>Co widzi oko</th></tr></thead>
+          <tbody>
+            <tr><td>2000, 1000, 500 ms</td><td>wyraźne włącz – wyłącz</td></tr>
+            <tr><td>200, 100 ms</td><td>szybkie miganie</td></tr>
+            <tr><td>50, 20 ms</td><td>migotanie</td></tr>
+            <tr><td>10, 5 ms</td><td>oko nie nadąża – widzi tylko słabsze, równe światło</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">5. jasnosc() i loop() – PWM sprzętowy</span>
+      <div class="kod"><pre><code>void jasnosc(int procent) {
+  ledcWrite(LED_ZEW, procent * 255 / 100);   // ①
+  // … to samo dla kolorowej diody, potem wykres
+}
+
+void loop() {
+  jasnosc(WYPELNIENIE);   // ② ZADANIE 3
+  delay(15);
+}</code></pre></div>
+      <div class="co">
+        <p>① <strong>Przeliczanie skali.</strong> My myślimy w procentach 0–100, a LEDC chce liczby 0–255 (8 bitów). Mnożymy przez 255 i dzielimy przez 100: 50% → 50 × 255 ÷ 100 = 127. Takie przeliczanie z jednej skali na drugą nazywa się <strong>mapowaniem</strong> – zobaczysz je znowu przy silnikach.</p>
+        <p>② Teraz <code>loop()</code> w kółko ustawia tę samą jasność, więc dioda świeci równo. W zadaniu 3 zrobisz z tego „oddychanie”.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="krok" id="zadania">
+    <h2><span class="nr">4</span>Zadania</h2>
+    <p>Pamiętaj: po każdym wgraniu pokaz zaczyna się od początku. Najwięcej widać w pierwszych etapach.</p>
+    <ol>
+      <li><strong>Wypełnienie.</strong> Zmień <code>WYPELNIENIE</code> na 10, potem na 90. Jak zmienia się prostokąt na Plotterze? A jasność na końcu?
+        <div class="kod"><pre><code>// PRZED:
+const int WYPELNIENIE = 50;
+// PO:
+const int WYPELNIENIE = 10;</code></pre></div>
+        Przy 10% prostokąt to krótkie „szpilki” i dioda jest ciemna. Przy 90% świeci prawie cały czas.
+      </li>
+      <li><strong>Okres.</strong> Zmień pierwszy okres w tablicy na 4000. Pierwszy etap będzie trwał 2 × 4000 ms = 8 s.
+        <div class="kod"><pre><code>// PRZED:
+const int OKRESY_MS[] = {2000, 1000, 500, 200, 100, 50, 20, 10, 5};
+// PO:
+const int OKRESY_MS[] = {4000, 1000, 500, 200, 100, 50, 20, 10, 5};</code></pre></div>
+      </li>
+      <li><strong>Oddychająca dioda.</strong> W <code>loop()</code> zamiast jednej jasności zrób dwie pętle <code>for</code>: jedną od 0 do 100, drugą od 100 do 0. Pierwsza wygląda tak:
+        <div class="kod"><pre><code>for (int p = 0; p &lt;= 100; p++) {
+  jasnosc(p);
+  delay(15);
+}
+// a teraz druga pętla: od 100 w dół do 0 (zamiast p++ napisz p--)</code></pre></div>
+        <details class="rozwiazanie"><summary>Utknąłeś? Pokaż całe rozwiązanie</summary>
+          <div class="kod"><pre><code>void loop() {
+  for (int p = 0; p &lt;= 100; p++) {
+    jasnosc(p);
+    delay(15);
+  }
+  for (int p = 100; p &gt;= 0; p--) {
+    jasnosc(p);
+    delay(15);
+  }
+}</code></pre></div>
+        </details>
+        Jeden „oddech” trwa około 3 sekund: 2 × 101 kroków × 15 ms.
+      </li>
+    </ol>
+    <div class="ramka info"><span class="tytul">Zapamiętaj</span>
+      <ol>
+        <li>Pin umie tylko włącz albo wyłącz. „Pół jasności” to szybkie mruganie – PWM.</li>
+        <li>Wypełnienie mówi, przez jaką część okresu jest włączone.</li>
+        <li>Sprzętowy PWM (LEDC) mruga sam, a program w tym czasie robi coś innego.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/szkice.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

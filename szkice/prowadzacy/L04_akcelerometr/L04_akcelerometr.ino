@@ -1,7 +1,7 @@
 /*
  * ==============================================================
  *  LEKCJA 04: AKCELEROMETR MPU6050 – BEZ BIBLIOTEKI
- *  Kurs „Inżynieria dronowa” – Uniwersytet Dzieci, zajęcia 2
+ *  Kurs „Inżynieria dronowa” – Uniwersytet Dzieci, zajęcia 3
  *  WERSJA PROWADZĄCEGO (z rozwiązaniami)
  * ==============================================================
  *

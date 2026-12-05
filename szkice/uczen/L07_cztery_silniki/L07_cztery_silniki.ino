@@ -55,13 +55,16 @@
 
 const int PINY_SILNIKOW[4] = {18, 19, 20, 21};   // M1, M2, M3, M4
 const int PIN_STOP = 9;          // przycisk BOOT = STOP awaryjny
-const float MAX_MOC = 60;        // [%] tej mocy program nigdy nie przekroczy
+const float MAX_MOC = 40;        // [%] tej mocy program nigdy nie przekroczy
 const float RAMPA = 30;          // [% na sekundę] najszybsza zmiana mocy
 
 const int PWM_HZ = 20000;        // TRYB_MOSFET: częstotliwość PWM
 const int PWM_BITY = 10;         // 10 bitów = liczby 0..1023
 const int ESC_HZ = 50;           // TRYB_ESC_RC: 50 impulsów na sekundę
 const int ESC_BITY = 14;
+const int IMPULS_ZERO_US = 1000;  // TRYB_ESC_RC: impuls „stop” (0%)
+const int IMPULS_MAX_US = 2000;   // TRYB_ESC_RC: impuls „pełny gaz” (100%)
+const unsigned long CZAS_STARTU_ESC_MS = 3000;  // tyle ESC dostają „stop”, zanim wolno uzbroić
 
 const float MOC_TESTU = 15;      // [%] niska moc do testu kolejności
 const float MOC_POKAZU = 40;     // [%] najwyższa moc przy rozpędzaniu
@@ -86,6 +89,7 @@ bool uzbrojony = false;                 // false = silniki zablokowane
 float moc_zadana[4] = {0, 0, 0, 0};     // [%] do tej mocy dążymy
 float moc_teraz[4] = {0, 0, 0, 0};      // [%] tyle jest teraz (po rampie)
 unsigned long czas_rampy = 0;
+unsigned long czas_zera = 0;           // od kiedy ESC dostają „stop”
 
 // Dioda: czerwona = rozbrojony, zielona = uzbrojony.
 void pokazStan() {
@@ -111,11 +115,17 @@ void wyslijMoc(int nr, float moc) {
   if (!uzbrojony) moc = 0;
   moc = constrain(moc, 0, MAX_MOC);
 #ifdef TRYB_ESC_RC
-  float impuls_us = 1000 + moc * 10;    // 0% = 1000 us, 100% = 2000 us
+  // 0% = IMPULS_ZERO_US (1000 us), 100% = IMPULS_MAX_US (2000 us)
+  float impuls_us = IMPULS_ZERO_US + moc / 100.0 * (IMPULS_MAX_US - IMPULS_ZERO_US);
   uint32_t wypelnienie = impuls_us * ESC_HZ * (1 << ESC_BITY) / 1000000.0;
 #else
   uint32_t wypelnienie = moc / 100.0 * ((1 << PWM_BITY) - 1);
 #endif
+  // Wysyłamy tylko zmianę. Ciągłe nadpisywanie tej samej wartości
+  // (tysiące razy na sekundę) potrafi zaburzyć impulsy dla ESC.
+  static uint32_t wyslane[4] = {UINT32_MAX, UINT32_MAX, UINT32_MAX, UINT32_MAX};
+  if (wypelnienie == wyslane[nr]) return;
+  wyslane[nr] = wypelnienie;
   ledcWrite(PINY_SILNIKOW[nr], wypelnienie);
 }
 
@@ -131,6 +141,7 @@ void silnikiStart() {
   }
   pinMode(PIN_STOP, INPUT_PULLUP);
   czas_rampy = millis();
+  czas_zera = millis();
   pokazStan();
 }
 
@@ -151,7 +162,13 @@ void ustawWszystkie(float moc) {
   for (int i = 0; i < 4; i++) moc_zadana[i] = constrain(moc, 0, MAX_MOC);
 }
 
+// ESC uzbraja się dopiero, gdy przez chwilę dostaje „stop”.
+// Dlatego po starcie i po każdym STOP czekamy CZAS_STARTU_ESC_MS.
 void uzbroj() {
+  if (millis() - czas_zera < CZAS_STARTU_ESC_MS) {
+    Serial.println("Chwila! ESC się uruchamiają. Wpisz u za 3 sekundy.");
+    return;
+  }
   uzbrojony = true;
   Serial.println("UZBROJONY! Uwaga na śmigła.");
   pokazStan();
@@ -165,6 +182,7 @@ void stop(String powod) {
     moc_teraz[i] = 0;
     wyslijMoc(i, 0);
   }
+  czas_zera = millis();
   Serial.println("STOP! Powód: " + powod);
   pokazStan();
 }
@@ -288,9 +306,9 @@ void schody() {
 
 void setup() {
   silnikiNaZero();           // NAJPIERW silniki na 0!
+  silnikiStart();            // od razu impulsy „stop” – ESC się uzbrajają
   Serial.begin(115200);
   delay(1000);
-  silnikiStart();
   Serial.println("L07: cztery silniki. Wpisz u, potem t, r albo s.");
 }
 

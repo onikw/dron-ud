@@ -53,7 +53,7 @@
     <li>Multimetr, zasilacz laboratoryjny (albo bateria 1,5 V) i jeden zapasowy silnik 816 do doświadczenia.</li>
     <li>Strona otwarta lokalnie na komputerach (na wypadek braku internetu).</li>
   </ul>
-  <p><b>Po zajęciach 2, przed zajęciami 3:</b> przylutować silniki do modułów ESC (plus silnika do plusa ESC) i zamontować ESC na dronach.</p>
+  <p><b>Po zajęciach 2, przed zajęciami 3:</b> przylutować silniki do modułów ESC (plus silnika do plusa ESC) i zamontować ESC na dronach. Na zasilaniu ESC (B+/B−) <b>kondensator low-ESR</b> – bez niego silniki podskakują (szczegóły w uwagach technicznych).</p>
 
   <h2 id="biegunowosc">Test biegunowości silników (przed lutowaniem)</h2>
   <ol>
@@ -93,7 +93,20 @@
     <li><b>Stożek czujnika odległości (~25°):</b> na wysokości 50 cm stożek ma u dołu ok. 22 cm szerokości. Prowadnica bliżej niż ok. 11 cm od osi czujnika może wejść w stożek. Najprościej odsunąć prowadnicę od osi czujnika. Da się też zawęzić pole widzenia czujnika (ROI), ale biblioteka Pololu nie ma do tego gotowej funkcji – trzeba zapisać rejestry <code>ROI_CONFIG__USER_ROI_*</code> przez <code>writeReg()</code>.</li>
     <li><b>Skaner widzi 0x29, a L03 pisze „Nie widzę lasera!”:</b> wgraj <code>narzedzia/rozpoznaj_laser/rozpoznaj_laser.ino</code> – rozpozna, czy to VL53L0X czy VL53L1X. Biblioteka Pololu VL53L1X przy innym modelu kończy <code>init()</code> błędem.</li>
     <li><b>Czujnik odległości to VL53L0X</b> (sprawdzone szkicem <code>rozpoznaj_laser</code>). Szkice L03, L08, L09 i L10 używają biblioteki Pololu „VL53L0X”. Ta biblioteka nie ma trybu Short ani statusu pomiaru: „nic nie widzę” to ok. 8190 mm, brak odpowiedzi to 65535.</li>
-    <li><b>Tryb sterowania ESC:</b> domyślnie <code>TRYB_ESC_RC</code> (impuls 1000–2000 µs, 50 Hz) – nasze mini ESC 1S 10A to regulatory RC. Kolejność: najpierw USB i wgrany program (ESP wysyła „stop” = 1000 µs), dopiero potem zasilanie ESC – wtedy ESC się uzbraja. Silnik rusza przy różnych % na różnych kanałach? Skalibruj zakres gazu każdego ESC. <code>TRYB_MOSFET</code> (20 kHz) tylko dla zwykłych modułów MOSFET – z ESC RC silnik kręci się wtedy jedynie przy 100%.</li>
+    <li><b>ESC – co wiemy z dokumentacji:</b> mini ESC 1S do silników szczotkowych, wejście <b>50 Hz, impuls 1000–2000 µs</b> (dlatego domyślny jest <code>TRYB_ESC_RC</code>), zasilanie <b>3,5–6 V</b>, prąd do 10 A jednokierunkowo / 3 A dwukierunkowo, zabezpieczenia: temperatura, prąd, zwarcie i <b>ochrona startu</b>. Zero ustala sam przy włączeniu zasilania („adaptive throttle center”) – nie kalibrujemy ręcznie. <code>TRYB_MOSFET</code> (20 kHz) tylko dla zwykłych modułów MOSFET – z tymi ESC silnik kręci się wtedy jedynie przy 100%.</li>
+    <li><b>Kolejność włączania:</b> najpierw USB i wgrany program – szkic od pierwszej chwili wysyła „stop” (1000 µs) – dopiero potem zasilanie ESC. Szkice pozwalają uzbroić (<code>u</code>) dopiero po 3 s „stopu” od startu i od każdego STOP (<code>CZAS_STARTU_ESC_MS</code>).</li>
+    <li><b>Kondensator low-ESR na zasilaniu ESC – obowiązkowo.</b> Sprawdzone 19.11: bez niego silniki nierówno pracowały i podskakiwały nawet z zasilacza laboratoryjnego (wspólna masa, przewody ok. 30 cm). Po dodaniu kondensatora low-ESR na B+/B− chodzą równo. Silniki szczotkowe pobierają prąd szarpanymi impulsami, a zasilacz z przewodami nie nadąża – kondensator przy ESC daje prąd na miejscu.</li>
+    <li><b>Limit mocy:</b> <code>MAX_MOC</code> = 40% we wszystkich szkicach, <code>MOC_TESTU</code> = 40% w <code>test_drona</code>. Moc zawisu (domyślnie 35%) musi być poniżej limitu z zapasem dla regulatora – jeśli dron nie unosi się przy 40%, podnieś <code>MAX_MOC</code> w L09 i L10.</li>
+    <li><b>Silnik ze śmigłem nie rusza albo „odpuszcza”:</b> najczęściej spada napięcie. Przy rozruchu ze śmigłem prąd jest kilka razy większy, napięcie na ESC spada poniżej ~3,5 V, ESC się resetuje i przez ochronę startu stoi, dopóki nie dostanie „stop”. Program tego nie widzi. Sprawdź:
+      <ul>
+        <li>napięcie na B+/B− ESC <b>w chwili startu</b> (<code>narzedzia/test_drona</code>, komenda <code>m 3 30</code>), potem wszystkie naraz (<code>m 0 30</code>);</li>
+        <li>przetwornicę: najlepiej ok. <b>4,0–4,2 V</b> (jak akumulator 1S; silniki 816 są zwykle na 3,7 V – przy 5 V biorą więcej prądu i szybciej uruchamia się zabezpieczenie) i zapas prądu ok. 2 A na silnik;</li>
+        <li>kondensator low-ESR przy ESC na B+/B− (patrz wyżej), grube i krótkie przewody zasilania;</li>
+        <li>wspólną masę ESP i ESC – przewód sygnałowy skręcony z masą;</li>
+        <li>opcjonalnie rezystor ~10 kΩ z sygnału do masy przy każdym ESC: podczas resetu i wgrywania piny ESP „wiszą” i ESC mogą łapać zakłócenia.</li>
+      </ul>
+    </li>
+    <li><b>Jeden kanał nie działa wcale:</b> zamień przewody sygnałowe dwóch kanałów. Problem idzie za pinem → ESP, przewód lub płytka stykowa. Zostaje przy silniku → ESC albo silnik. Jeśli ESC jest zasilany z 5–6 V, a sygnał ma 3,3 V, część ESC może nie widzieć impulsów – niższe napięcie zasilania (4,0–4,2 V) też w tym pomaga.</li>
     <li><b>Piny ESP32-C6:</b> nigdy nie używamy dla ESC pinów 4, 5, 8, 9, 15 (startowe), 12, 13 (USB), 16, 17 (UART0). BOOT (GPIO9) jest czytany po starcie jako STOP awaryjny.</li>
   </ul>
 

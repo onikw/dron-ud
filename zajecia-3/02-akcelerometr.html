@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akcelerometr · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z3-02" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 3 › Rozdział 2</div>
+<h1>Akcelerometr</h1>
+  <p class="wstep">Tym razem porozmawiamy z czujnikiem MPU6050 bez gotowej biblioteki – żeby zobaczyć, jak to wygląda od środka.</p>
+
+  <section class="krok" id="rejestry" data-odhacz="Rozumiem">
+    <h2><span class="nr">1</span>Rejestry, czyli ponumerowane szufladki</h2>
+    <p>Czujnik ma w środku ponumerowane szufladki – <strong>rejestry</strong>. W każdej leży jedna liczba od 0 do 255, czyli jeden <strong>bajt</strong>. Jedne szufladki to ustawienia, inne – wyniki pomiarów.</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Szufladka</th><th>Co w niej jest</th></tr></thead>
+      <tbody>
+        <tr><td><code>0x75</code></td><td><b>WHO_AM_I</b> – „kim jestem”. Zwykle 0x68. Klony czujnika mogą mieć tu inną liczbę – program tylko ostrzeże i będzie działał dalej.</td></tr>
+        <tr><td><code>0x6B</code></td><td>zasilanie – po włączeniu czujnik śpi. Wpisanie 0 go budzi.</td></tr>
+        <tr><td><code>0x3B</code> … <code>0x48</code></td><td>14 bajtów pomiarów: przyspieszenie X, Y, Z, temperatura, obrót X, Y, Z</td></tr>
+      </tbody>
+    </table></div>
+    <p>Każdy pomiar zajmuje dwie szufladki. Program skleja je w jedną liczbę i przelicza: na <strong>g</strong> (przyspieszenie, 1 g to grawitacja Ziemi) i na <strong>stopnie na sekundę</strong> (obrót).</p>
+    <ul>
+      <li><strong>Akcelerometr</strong> mierzy przyspieszenie. Gdy dron stoi, czuje tylko grawitację – dlatego wie, gdzie jest „dół”.</li>
+      <li><strong>Żyroskop</strong> mierzy, jak szybko się obracasz. Gdy dron stoi, pokazuje około 0.</li>
+    </ul>
+  </section>
+
+  <section class="krok" id="kalibracja" data-odhacz="Rozumiem">
+    <h2><span class="nr">2</span>Kalibracja</h2>
+    <p>Żaden czujnik nie jest idealny. Nawet gdy dron stoi, MPU6050 pokazuje trochę więcej albo mniej, niż powinien: żyroskop nie pokazuje dokładnie 0, a akcelerometr nie pokazuje dokładnie 1 g. To <strong>błąd zera</strong>.</p>
+    <p>Dlatego program na starcie przez około 2 sekundy mierzy, co czujnik pokazuje w spoczynku, i potem to odejmuje. To jest <strong>kalibracja</strong>.</p>
+    <p class="analogia"><strong>Analogia:</strong> waga kuchenna. Zanim zważysz mąkę, stawiasz pustą miskę i naciskasz „tara”, żeby waga pokazała 0.</p>
+    <div class="ramka uwaga"><span class="tytul">Przy starcie dron leży płasko i nieruchomo</span>Po wgraniu programu (albo po naciśnięciu RST) program odlicza 3, 2, 1 – w tym czasie połóż drona płasko i puść go. Potem przez około 2 sekundy nie dotykajcie drona ani stołu.</div>
+    <ul>
+      <li>Jeśli dron się poruszy, program napisze „Dron się ruszał” i sam zacznie kalibrację od nowa.</li>
+      <li>Jeśli napisze „dron był przechylony”, połóż go płasko i naciśnij RST. Gdy ten napis wraca, choć dron leży płasko – czujnik jest krzywo zamocowany, zawołaj prowadzącego.</li>
+      <li>Po dobrej kalibracji leżący dron pokazuje: <code>ax_g</code> i <code>ay_g</code> około 0, <code>az_g</code> około 1, żyroskop około 0.</li>
+    </ul>
+  </section>
+
+  <section class="krok" id="kod">
+    <h2><span class="nr">3</span>Wgraj program i otwórz Serial Plotter</h2>
+    <div data-szkic="uczen/L04_akcelerometr"></div>
+    <p>W Serial Monitorze najpierw pojawi się napis o kalibracji. Potem program wysyła 10 punktów na sekundę (stała <code>CO_ILE_MS</code>). Na Plotterze kliknij nazwę linii w legendzie, żeby ją ukryć. Akcelerometr i żyroskop mają bardzo różne liczby, więc łatwiej oglądać je osobno.</p>
+  </section>
+
+  <section class="krok" id="krok-po-kroku" data-odhacz="Rozumiem">
+    <h2><span class="nr">4</span>Co robi program – krok po kroku</h2>
+    <p>Tutaj nie ma gotowej biblioteki do czujnika, więc kodu jest więcej. Ale to ciągle kilka prostych kroków. Numerki ① ② ③ w kodzie pokazują, której linijki dotyczy wyjaśnienie pod spodem.</p>
+    <p><strong>Cały program w jednym zdaniu:</strong> obudź czujnik, sprawdź, ile pokazuje w spoczynku, a potem co 0,1 sekundy czytaj pomiary, poprawiaj je i wysyłaj na wykres.</p>
+<pre class="bez-dymkow"><code>setup() – RAZ, zaraz po włączeniu:
+   1. zapytaj „kim jesteś?” (szufladka 0x75)
+   2. obudź czujnik (do szufladki 0x6B włóż 0)
+   3. kalibracja: 2 s bez ruchu
+
+loop() – W KÓŁKO, bez końca:
+   1. minęło 100 ms?  nie → zacznij od nowa
+   2. przeczytaj 14 szufladek
+   3. odejmij błąd zera
+   4. przelicz na g i °/s
+   5. wyślij na wykres</code></pre>
+
+    <div class="ramka info"><span class="tytul">Ściąga: nowe rzeczy w tym programie</span>
+      <div class="tabela-kontener"><table class="sciaga">
+        <thead><tr><th>W kodzie</th><th>Czytaj tak</th></tr></thead>
+        <tbody>
+          <tr><td><code>0x68</code></td><td>liczba zapisana szesnastkowo (0x68 to 104). Tak zwykle zapisuje się adresy i numery szufladek.</td></tr>
+          <tr><td><code>byte</code></td><td>liczba od 0 do 255 – tyle mieści jedna szufladka</td></tr>
+          <tr><td><code>float</code></td><td>liczba z przecinkiem. W kodzie zamiast przecinka piszemy kropkę: <code>16384.0</code></td></tr>
+          <tr><td><code>surowe[2]</code></td><td>pudełko nr 2 z rzędu pudełek o nazwie <code>surowe</code>. Liczymy od 0!</td></tr>
+          <tr><td><code>for (…)</code></td><td>pętla: powtórz kilka razy</td></tr>
+          <tr><td><code>+=</code></td><td>„dodaj do tego, co już jest”: <code>suma += 5</code> to to samo co <code>suma = suma + 5</code></td></tr>
+          <tr><td><code>!=</code></td><td>„jest różne od”</td></tr>
+          <tr><td><code>&lt;&lt;</code> i <code>|</code></td><td>działania na bitach – wyjaśnione niżej, przy sklejaniu</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">1. Stałe: adres i przeliczniki</span>
+      <div class="kod"><pre><code>const int MPU = 0x68;                // ①
+const float LSB_NA_G = 16384.0;      // ②
+const float LSB_NA_STOPIEN = 131.0;  // ②
+const int CO_ILE_MS = 100;           // ③</code></pre></div>
+      <div class="co">
+        <p>① Adres czujnika na I2C – jak numer domu przy ulicy. Na tych samych dwóch przewodach siedzi też laser, ale on ma adres 0x29. Dzięki adresom każdy wie, że pytanie jest do niego.</p>
+        <p>② Czujnik nie mówi „1 g”. Mówi „16384”. Żeby dostać g, dzielimy przez 16384. Z żyroskopem tak samo: 131 to 1 stopień na sekundę.</p>
+        <p class="analogia"><strong>Analogia:</strong> cena w groszach. 250 groszy ÷ 100 = 2,50 zł. Czujnik podaje wszystko „w groszach”, a my przeliczamy na „złotówki”.</p>
+        <p>③ Nowy punkt na wykresie co 100 ms, czyli 10 razy na sekundę.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">2. zapiszRejestr() – włóż liczbę do szufladki</span>
+      <div class="kod"><pre><code>void zapiszRejestr(byte rejestr, byte wartosc) {   // ①
+  Wire.beginTransmission(MPU);   // ②
+  Wire.write(rejestr);           // ③
+  Wire.write(wartosc);           // ④
+  Wire.endTransmission();        // ⑤
+}</code></pre></div>
+      <div class="co">
+        <p>① <code>void</code> – ta funkcja niczego nie odpowiada, tylko coś robi. W nawiasie są dwie rzeczy, które trzeba jej podać: numer szufladki i liczbę do włożenia.</p>
+        <p>Rozmowa przez I2C wygląda jak krótki telefon:</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th></th><th>Kod</th><th>Po ludzku</th></tr></thead>
+          <tbody>
+            <tr><td>②</td><td><code>beginTransmission(MPU)</code></td><td>„Halo, czujnik 0x68?”</td></tr>
+            <tr><td>③</td><td><code>write(rejestr)</code></td><td>„Otwórz szufladkę numer …”</td></tr>
+            <tr><td>④</td><td><code>write(wartosc)</code></td><td>„Włóż do niej liczbę …”</td></tr>
+            <tr><td>⑤</td><td><code>endTransmission()</code></td><td>„Dzięki, koniec rozmowy.”</td></tr>
+          </tbody>
+        </table></div>
+        <p>W programie używamy jej raz: <code>zapiszRejestr(0x6B, 0);</code> – do szufladki zasilania wkładamy 0, czyli „obudź się”.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">3. czytajRejestr() – zajrzyj do szufladki</span>
+      <div class="kod"><pre><code>byte czytajRejestr(byte rejestr) {
+  Wire.beginTransmission(MPU);     // ①
+  Wire.write(rejestr);             // ②
+  Wire.endTransmission(false);     // ③
+  Wire.requestFrom(MPU, 1);        // ④
+  return Wire.read();              // ⑤
+}</code></pre></div>
+      <div class="co">
+        <div class="tabela-kontener"><table>
+          <thead><tr><th></th><th>Po ludzku</th></tr></thead>
+          <tbody>
+            <tr><td>①</td><td>„Halo, czujnik 0x68?”</td></tr>
+            <tr><td>②</td><td>„Interesuje mnie szufladka numer …”</td></tr>
+            <tr><td>③</td><td>„Nie rozłączaj się!” – <code>false</code> znaczy: nie kończ rozmowy, zaraz będzie pytanie.</td></tr>
+            <tr><td>④</td><td>„Podaj mi 1 bajt.”</td></tr>
+            <tr><td>⑤</td><td>Odbierz ten bajt i oddaj go jako odpowiedź funkcji.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Słowo <code>byte</code> przed nazwą funkcji znaczy, że odpowiedzią jest jeden bajt. W <code>setup()</code> piszemy <code>czytajRejestr(0x75)</code> i dostajemy odpowiedź na pytanie „kim jesteś?” – zwykle 0x68.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">4. sklej() – dwie szufladki w jedną liczbę</span>
+      <div class="kod"><pre><code>int16_t sklej(byte starszy, byte mlodszy) {
+  return (int16_t)((starszy &lt;&lt; 8) | mlodszy);
+}</code></pre></div>
+      <div class="co">
+        <p><strong>Kłopot:</strong> szufladka mieści tylko liczby od 0 do 255, a pomiary są dużo większe (na przykład 16384). Dlatego każdy pomiar leży w <strong>dwóch</strong> szufladkach: starszej (ważniejszej) i młodszej.</p>
+        <p class="analogia"><strong>Analogia:</strong> zegar. 2 godziny i 30 minut to 2 × 60 + 30 = 150 minut. Godziny są „starsze”, minuty „młodsze”. Tutaj zamiast 60 jest 256:<br><strong>liczba = starszy × 256 + młodszy</strong></p>
+        <ul>
+          <li><code>starszy &lt;&lt; 8</code> – przesuń o 8 bitów w lewo. To to samo co pomnożyć przez 256.</li>
+          <li><code>| mlodszy</code> – dołóż młodszy bajt. Tutaj działa jak dodawanie.</li>
+        </ul>
+        <p><strong>Przykład:</strong> dron leży płasko, oś Z. W szufladkach 0x3F i 0x40 są liczby 64 i 0. Liczymy: 64 × 256 + 0 = 16384, czyli dokładnie 1 g.</p>
+        <p><code>int16_t</code> to liczba z 16 bitów, która może być ujemna: od −32768 do 32767. Przechylisz drona w drugą stronę – liczba wyjdzie ujemna. <em>Dla ciekawych:</em> starszy 255 i młodszy 56 dają 65336, ale jako <code>int16_t</code> to −200.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">5. czytajCzujnik() – 14 szufladek naraz</span>
+      <div class="kod"><pre><code>int16_t surowe[7];   // ①
+float zero[7];       // ①
+
+void czytajCzujnik() {
+  Wire.beginTransmission(MPU);
+  Wire.write(0x3B);                  // ②
+  Wire.endTransmission(false);
+  Wire.requestFrom(MPU, 14);         // ②
+  for (int i = 0; i &lt; 7; i++) {      // ③
+    byte starszy = Wire.read();      // ④
+    byte mlodszy = Wire.read();      // ④
+    surowe[i] = sklej(starszy, mlodszy);   // ⑤
+  }
+}</code></pre></div>
+      <div class="co">
+        <p>① <strong>Tablica</strong> to rząd pudełek pod jedną nazwą. <code>surowe[7]</code> to 7 pudełek na pomiary prosto z czujnika. <code>zero[7]</code> ma takie samo ułożenie, ale trzyma poprawki z kalibracji.</p>
+        <p>② Tak samo jak w <code>czytajRejestr()</code>, tylko prosimy o <strong>14</strong> bajtów, zaczynając od szufladki 0x3B. Czujnik sam podaje kolejne szufladki po kolei.</p>
+        <p>③ Pętla <code>for</code> ma trzy części:</p>
+        <ul>
+          <li><code>int i = 0</code> – zacznij od i = 0,</li>
+          <li><code>i &lt; 7</code> – powtarzaj, dopóki i jest mniejsze od 7,</li>
+          <li><code>i++</code> – po każdym okrążeniu zwiększ i o 1.</li>
+        </ul>
+        <p>Wychodzi 7 okrążeń: i = 0, 1, 2, 3, 4, 5, 6. (Przy 7 pętla staje, bo 7 nie jest mniejsze od 7.)</p>
+        <p>④ W każdym okrążeniu weź dwa kolejne bajty, ⑤ sklej je i włóż do pudełka nr i:</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Okrążenie</th><th>Szufladki</th><th>Trafia do</th><th>Co to jest</th></tr></thead>
+          <tbody>
+            <tr><td>i = 0</td><td>0x3B, 0x3C</td><td><code>surowe[0]</code></td><td>ax – przyspieszenie X</td></tr>
+            <tr><td>i = 1</td><td>0x3D, 0x3E</td><td><code>surowe[1]</code></td><td>ay – przyspieszenie Y</td></tr>
+            <tr><td>i = 2</td><td>0x3F, 0x40</td><td><code>surowe[2]</code></td><td>az – przyspieszenie Z</td></tr>
+            <tr><td>i = 3</td><td>0x41, 0x42</td><td><code>surowe[3]</code></td><td>temperatura</td></tr>
+            <tr><td>i = 4</td><td>0x43, 0x44</td><td><code>surowe[4]</code></td><td>gx – obrót wokół X</td></tr>
+            <tr><td>i = 5</td><td>0x45, 0x46</td><td><code>surowe[5]</code></td><td>gy – obrót wokół Y</td></tr>
+            <tr><td>i = 6</td><td>0x47, 0x48</td><td><code>surowe[6]</code></td><td>gz – obrót wokół Z</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">6. kalibruj(), część 1 – zbierz 200 pomiarów</span>
+      <div class="kod"><pre><code>  while (true) {                                      // ①
+    float suma[7] = {0, 0, 0, 0, 0, 0, 0};
+    // … (tu najmniej i najwiecej dostają pierwszy pomiar)
+    for (int n = 0; n &lt; PROBKI_KALIBRACJI; n++) {    // ②
+      czytajCzujnik();
+      for (int i = 0; i &lt; 7; i++) {
+        suma[i] += surowe[i];                         // ③
+        najmniej[i] = min(najmniej[i], surowe[i]);    // ④
+        najwiecej[i] = max(najwiecej[i], surowe[i]);  // ④
+      }
+      delay(10);
+    }</code></pre></div>
+      <div class="co">
+        <p>① <code>while (true)</code> znaczy „powtarzaj zawsze”. Z tej pętli wyjdziemy dopiero wtedy, gdy kalibracja się uda (słowo <code>return</code> w części 3).</p>
+        <p>② Pętla powtarza się 200 razy (<code>PROBKI_KALIBRACJI</code> = 200), a po każdym pomiarze czeka 10 ms. 200 × 10 ms = 2 sekundy – dlatego kalibracja trwa około 2 s.</p>
+        <p>③ Dodaj pomiar do sumy. Po 200 okrążeniach w <code>suma[i]</code> jest suma wszystkich 200 pomiarów.</p>
+        <p>④ Zapamiętaj najmniejszy i największy wynik. <code>min</code> wybiera mniejszą z dwóch liczb, a <code>max</code> większą. Po co? Zobaczysz w części 2.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">7. kalibruj(), część 2 – czy ktoś ruszał drona?</span>
+      <div class="kod"><pre><code>    bool ruch = false;
+    // ①
+    for (int i = 0; i &lt; 3; i++) if (najwiecej[i] - najmniej[i] &gt; RUCH_AKC) ruch = true;
+    // ②
+    for (int i = 4; i &lt; 7; i++) if (najwiecej[i] - najmniej[i] &gt; RUCH_ZYRO) ruch = true;
+    if (ruch) {
+      Serial.println("Dron się ruszał – kalibruję jeszcze raz. …");
+      continue;   // ③
+    }</code></pre></div>
+      <div class="co">
+        <p>Gdy dron leży spokojnie, wyniki różnią się między sobą tylko troszkę. Gdy ktoś go ruszy albo stuknie w stół – bardzo. Różnica „największy − najmniejszy” to <strong>rozrzut</strong>.</p>
+        <p>① Akcelerometr, czyli pudełka 0, 1 i 2 (ax, ay, az). Rozrzut większy niż 1500 (około 0,1 g) oznacza, że był ruch.</p>
+        <p>② Żyroskop, czyli pudełka 4, 5 i 6 (gx, gy, gz). Pudełko 3 to temperatura – ją pomijamy.</p>
+        <p>③ <code>continue</code> znaczy „wróć na początek pętli”. Program wraca do <code>while (true)</code> i mierzy 200 razy od nowa. Dlatego ruszanie drona nie psuje kalibracji, tylko ją wydłuża.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">8. kalibruj(), część 3 – policz błąd zera</span>
+      <div class="kod"><pre><code>    // ①
+    for (int i = 0; i &lt; 7; i++) zero[i] = suma[i] / PROBKI_KALIBRACJI;
+    // ② … (tu sprawdzamy, czy dron leżał płasko)
+    zero[2] -= LSB_NA_G;   // ③ oś Z: zostawiamy 1 g grawitacji
+    zero[3] = 0;           // temperatury nie poprawiamy
+    Serial.println("Kalibracja gotowa. …");
+    return;                // ④</code></pre></div>
+      <div class="co">
+        <p>① Średnia = suma ÷ liczba pomiarów. Średnia z czasu, gdy dron leżał, to <strong>błąd zera</strong>: tyle czujnik pokazuje, chociaż powinien pokazywać 0.</p>
+        <p>② Program sprawdza jeszcze, czy dron leżał płasko. Jeśli był przechylony o więcej niż 10°, wypisuje ostrzeżenie.</p>
+        <p>③ Wyjątek: oś Z. Leżący dron czuje grawitację, więc <code>az</code> ma pokazywać 1 g (czyli 16384), a nie 0. <code>zero[2] -= LSB_NA_G</code> zmniejsza poprawkę osi Z o 16384, żeby po odjęciu grawitacja została.</p>
+        <p>④ <code>return</code> kończy funkcję – wychodzimy z pętli <code>while (true)</code>.</p>
+        <p><strong>Przykład z liczbami</strong> (później w <code>loop()</code> od każdego pomiaru odejmujemy poprawkę):</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th></th><th>Średnia w spoczynku</th><th>Ma być</th><th>Poprawka <code>zero</code></th><th>Pomiar − poprawka</th></tr></thead>
+          <tbody>
+            <tr><td>ax</td><td>−210</td><td>0</td><td>−210</td><td>−210 − (−210) = 0</td></tr>
+            <tr><td>gx</td><td>37</td><td>0</td><td>37</td><td>37 − 37 = 0</td></tr>
+            <tr><td>az</td><td>16900</td><td>16384 (1 g)</td><td>16900 − 16384 = 516</td><td>16900 − 516 = 16384</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">9. setup() – przedstaw się, obudź się, kalibruj</span>
+      <div class="kod"><pre><code>  byte kto = czytajRejestr(0x75);   // ①
+  Serial.print("WHO_AM_I = 0x");
+  Serial.println(kto, HEX);         // ②
+  if (kto != 0x68) {                // ③
+    Serial.println("Uwaga: oczekiwałem 0x68. …");
+  }
+  zapiszRejestr(0x6B, 0);           // ④
+  delay(100);
+  kalibruj();                       // ⑤</code></pre></div>
+      <div class="co">
+        <p>Wcześniej <code>setup()</code> włącza Serial i I2C – tak samo jak w programie z laserem.</p>
+        <p>① Zajrzyj do szufladki „kim jestem” i włóż odpowiedź do pudełka <code>kto</code>.</p>
+        <p>② <code>HEX</code> znaczy: wypisz szesnastkowo. Wtedy zobaczysz 68, tak jak w tabeli szufladek.</p>
+        <p>③ <code>!=</code> znaczy „jest różne od”. Jeśli czujnik przedstawił się inaczej, program tylko ostrzega. Podróbki MPU6050 często mówią coś innego, a działają normalnie.</p>
+        <p>④ Obudź czujnik: do szufladki zasilania 0x6B włóż 0. Bez tego czujnik śpi i nic nie mierzy.</p>
+        <p>⑤ Zrób kalibrację (kawałki 6–8).</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">10. loop() – stoper zamiast czekania</span>
+      <div class="kod"><pre><code>void loop() {
+  if (millis() - czas_wykresu &lt; CO_ILE_MS) return;   // ①
+  czas_wykresu = millis();                           // ②
+  czytajCzujnik();                                   // ③</code></pre></div>
+      <div class="co">
+        <p><code>millis()</code> mówi, ile milisekund minęło od włączenia płytki – jak stoper, który chodzi cały czas. <code>czas_wykresu</code> pamięta, kiedy wysłaliśmy ostatni punkt.</p>
+        <p>① Czytamy: „jeśli od ostatniego punktu minęło <strong>mniej</strong> niż 100 ms – wyjdź (<code>return</code>) i spróbuj za chwilę”.</p>
+        <p>② Minęło już 100 ms – zapamiętaj, że teraz wysyłamy punkt.</p>
+        <p>③ Przeczytaj 14 szufladek (kawałek 5).</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th><code>millis()</code></th><th><code>czas_wykresu</code></th><th>Różnica</th><th>Co się dzieje</th></tr></thead>
+          <tbody>
+            <tr><td>1250</td><td>1200</td><td>50</td><td>mniej niż 100 → <code>return</code>, nic nie wysyła</td></tr>
+            <tr><td>1300</td><td>1200</td><td>100</td><td>już nie mniej → czyta i wysyła, <code>czas_wykresu</code> = 1300</td></tr>
+            <tr><td>1301</td><td>1300</td><td>1</td><td>mniej niż 100 → <code>return</code></td></tr>
+          </tbody>
+        </table></div>
+        <p>Dlaczego nie po prostu <code>delay(100)</code>? Bo <code>delay</code> zatrzymuje cały program. Ze stoperem program nie stoi i w tym czasie może robić coś innego. W locie to bardzo ważne – dron musi cały czas pilnować silników.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">11. loop() – popraw, przelicz, wyślij</span>
+      <div class="kod"><pre><code>  float ax = surowe[0] - zero[0];   // ① ZADANIE 1
+  // … tak samo ay, az, gx, gy, gz
+  float kat = 0;                    // ② ZADANIE 3
+
+  Serial.print("ax_g:");   Serial.print(ax);     // ③
+  // … reszta linii
+  Serial.print(",kat:");   Serial.println(kat);</code></pre></div>
+      <div class="co">
+        <p>① Od surowego pomiaru odejmujemy błąd zera z kalibracji. Ale wynik to dalej liczba „w groszach”: leżący dron pokaże <code>az</code> około 16384, a nie 1. To naprawisz w zadaniu 1.</p>
+        <p>② Na razie kąt to zawsze 0. To naprawisz w zadaniu 3.</p>
+        <p>③ Wysyłanie działa jak w programie z laserem: <code>nazwa:wartość</code>, przecinki między liniami i <code>println</code> na końcu.</p>
+        <p><strong>Przed zadaniem 1</strong> w Serial Monitorze zobaczysz coś takiego:</p>
+        <div class="przyklad-wyjscia">ax_g:12.00,ay_g:-35.00,az_g:16391.00,gx:3.00,gy:-5.00,gz:1.00,kat:0.00</div>
+        <p><strong>Po zadaniu 1</strong> – tak:</p>
+        <div class="przyklad-wyjscia">ax_g:0.00,ay_g:-0.01,az_g:1.00,gx:0.02,gy:-0.04,gz:0.01,kat:0.00</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="krok" id="zadania">
+    <h2><span class="nr">5</span>Zadania</h2>
+
+    <h3>Zadanie 1: przelicz na g i stopnie na sekundę</h3>
+    <p>Znajdź w kodzie napis <code>ZADANIE 1</code>. Każdą z sześciu linijek trzeba podzielić. Najpierw odejmujemy błąd zera, potem dzielimy – dlatego potrzebne są nawiasy:</p>
+    <div class="kod"><pre><code>// PRZED:
+float ax = surowe[0] - zero[0];
+// PO:
+float ax = (surowe[0] - zero[0]) / LSB_NA_G;</code></pre></div>
+    <ul>
+      <li><code>ax</code>, <code>ay</code>, <code>az</code> dziel przez <code>LSB_NA_G</code> – wynik będzie w g.</li>
+      <li><code>gx</code>, <code>gy</code>, <code>gz</code> dziel przez <code>LSB_NA_STOPIEN</code> – wynik będzie w stopniach na sekundę.</li>
+      <li>Dlaczego nawiasy? Jak w matematyce: dzielenie robi się przed odejmowaniem. Bez nawiasów płytka podzieliłaby tylko <code>zero[0]</code>, a nie całą różnicę.</li>
+    </ul>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż wszystkie 6 linijek</summary>
+      <div class="kod"><pre><code>float ax = (surowe[0] - zero[0]) / LSB_NA_G;
+float ay = (surowe[1] - zero[1]) / LSB_NA_G;
+float az = (surowe[2] - zero[2]) / LSB_NA_G;
+float gx = (surowe[4] - zero[4]) / LSB_NA_STOPIEN;
+float gy = (surowe[5] - zero[5]) / LSB_NA_STOPIEN;
+float gz = (surowe[6] - zero[6]) / LSB_NA_STOPIEN;</code></pre></div>
+    </details>
+    <p><strong>Sprawdź:</strong> gdy dron leży płasko, <code>ax_g</code> i <code>ay_g</code> są około 0, <code>az_g</code> około 1, a <code>gx</code>, <code>gy</code>, <code>gz</code> około 0. Jeśli <code>az_g</code> to dalej około 16384, coś nie zostało podzielone.</p>
+
+    <h3>Zadanie 2: przechyl, stuknij, podnieś</h3>
+    <ol>
+      <li><strong>Przechyl.</strong> Ostrożnie przechyl drona w bok (na ile pozwala prowadnica) i przytrzymaj. Potem w przód. Która linia akcelerometru się zmienia? To zależy od tego, jak czujnik jest przykręcony do ramy.</li>
+      <li><strong>Patrz na żyroskop.</strong> Pokazuje coś tylko <strong>w trakcie</strong> przechylania. Gdy przytrzymasz drona przechylonego, wraca do 0. Dlaczego? Bo żyroskop mierzy, jak <strong>szybko</strong> się obracasz, a nie jak bardzo jesteś przechylony.</li>
+      <li><strong>Stuknij.</strong> Delikatnie stuknij palcem w ramę albo w stół. Co robi <code>az_g</code>? Akcelerometr czuje każde drgnięcie. Gdy silniki pracują, rama trzęsie się cały czas – dlatego dron w locie nie może ufać samemu akcelerometrowi.</li>
+      <li><strong>Winda.</strong> Szybko przesuń drona w górę po prowadnicy. Na początku ruchu <code>az_g</code> rośnie ponad 1, a przy hamowaniu spada poniżej 1 – jak w windzie, gdy na chwilę czujesz się cięższy albo lżejszy.</li>
+    </ol>
+
+    <h3>Zadanie 3: policz kąt</h3>
+    <div class="kod"><pre><code>// PRZED:
+float kat = 0;
+// PO:
+float kat = atan2(ay, az) * 180.0 / PI;</code></pre></div>
+    <p>Gdy dron leży płasko, cała grawitacja ciągnie wzdłuż osi Z: <code>az</code> = 1, <code>ay</code> = 0. Gdy go przechylasz, coraz więcej grawitacji „przechodzi” na oś Y. <code>atan2(ay, az)</code> z tych dwóch liczb liczy kąt przechylenia.</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Przechylenie</th><th><code>ay_g</code></th><th><code>az_g</code></th></tr></thead>
+      <tbody>
+        <tr><td>0° (płasko)</td><td>0.00</td><td>1.00</td></tr>
+        <tr><td>30°</td><td>0.50</td><td>0.87</td></tr>
+        <tr><td>45°</td><td>0.71</td><td>0.71</td></tr>
+        <tr><td>90° (na boku)</td><td>1.00</td><td>0.00</td></tr>
+      </tbody>
+    </table></div>
+    <p><code>atan2</code> podaje kąt w <strong>radianach</strong> (pełny obrót to około 6,28 radiana). Mnożymy przez 180 i dzielimy przez π (<code>PI</code>, około 3,14), żeby dostać zwykłe stopnie.</p>
+    <p><strong>Sprawdź:</strong> płasko – <code>kat</code> około 0. Przechyl o około 30° – <code>kat</code> około 30. W drugą stronę kąt wyjdzie ujemny. Jeśli przy przechylaniu w bok kąt się nie zmienia, przechyl drona w przód albo zamień <code>ay</code> na <code>ax</code>.</p>
+
+    <div class="ramka info"><span class="tytul">Zapamiętaj</span>
+      <ol>
+        <li>Czujnik to szufladki (rejestry). Rozmowa przez I2C: adres czujnika → numer szufladki → czytamy albo wkładamy liczbę.</li>
+        <li>Surowe liczby trzeba poprawić (odjąć błąd zera z kalibracji) i przeliczyć na jednostki (÷ 16384 → g, ÷ 131 → °/s).</li>
+        <li>Akcelerometr wie, gdzie jest dół, ale trzęsie się od każdej wibracji. Żyroskop jest spokojny, ale mierzy tylko, jak szybko się obracasz. Dlatego dron w locie używa obu naraz.</li>
+      </ol>
+    </div>
+    <div data-quiz="akcelerometr"></div>
+  </section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/szkice.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

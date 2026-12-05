@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeden silnik · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z3-05" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 3 › Rozdział 5</div>
+<h1>Jeden silnik</h1>
+  <p class="wstep">Pierwszy raz zakręcimy silnikiem. Moc wpisujesz w Serial Monitorze, a program pilnuje bezpieczeństwa.</p>
+
+  <section class="krok" id="zasady" data-odhacz="Rozumiem">
+    <h2><span class="nr">1</span>Bezpieczeństwo w programie</h2>
+    <ul>
+      <li>Po włączeniu program <strong>najpierw</strong> ustawia wszystkie wyjścia ESC na 0.</li>
+      <li>Silniki startują <strong>rozbrojone</strong> – dioda czerwona. Komenda <code>u</code> uzbraja – dioda zielona.</li>
+      <li><kbd>x</kbd> albo <kbd>spacja</kbd> to natychmiastowy STOP. Przycisk <strong>BOOT</strong> na płytce – też STOP.</li>
+      <li>Moc nigdy nie przekracza <code>MAX_MOC</code> (40%).</li>
+      <li>Moc zmienia się przez <strong>rampę</strong>: rośnie najwyżej o <code>RAMPA</code> procent na sekundę, bez skoków. Jak pedał gazu wciskany powoli.</li>
+    </ul>
+<pre class="bez-dymkow"><code> zadana:   ______          moc:       ______
+          |                          /
+     _____|               _______  /</code></pre>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Komenda</th><th>Co robi</th></tr></thead>
+      <tbody>
+        <tr><td><code>u</code></td><td>uzbrój</td></tr>
+        <tr><td><code>x</code> albo spacja</td><td>STOP</td></tr>
+        <tr><td><code>0</code> … <code>100</code></td><td>moc silnika M1 w procentach (powyżej MAX_MOC zostanie obcięta)</td></tr>
+      </tbody>
+    </table></div>
+    <p>W Serial Monitorze ustaw zakończenie linii na <strong>Nowa linia</strong>, inaczej komendy nie dojdą.</p>
+    <div data-quiz="rampa"></div>
+  </section>
+
+  <section class="krok" id="kod">
+    <h2><span class="nr">2</span>Wgraj program</h2>
+    <p>Środek programu (część SILNIKI I BEZPIECZEŃSTWO oraz KOMENDY) jest taki sam we wszystkich lekcjach z silnikami. Nie musisz go zmieniać. Ważne są KONFIGURACJA na górze i PROGRAM LEKCJI na dole.</p>
+    <div data-szkic="uczen/L06_jeden_silnik"></div>
+  </section>
+
+  <section class="krok" id="krok-po-kroku" data-odhacz="Rozumiem">
+    <h2><span class="nr">3</span>Co robi program – krok po kroku</h2>
+    <p>Ten program jest długi, ale składa się z trzech części:</p>
+    <ul>
+      <li><strong>KONFIGURACJA</strong> (na górze) – liczby, które zmieniasz w zadaniach.</li>
+      <li><strong>SILNIKI I BEZPIECZEŃSTWO</strong> oraz <strong>KOMENDY</strong> (w środku) – takie same we wszystkich programach z silnikami. Nie zmieniasz ich, ale warto wiedzieć, co robią. Wystarczy zrozumieć je raz – tutaj.</li>
+      <li><strong>PROGRAM LEKCJI</strong> (na dole) – to, co jest nowe w tej lekcji.</li>
+    </ul>
+    <p>Numerki ① ② ③ w kodzie pokazują, której linijki dotyczy wyjaśnienie pod spodem.</p>
+<pre class="bez-dymkow"><code>setup() – RAZ, zaraz po włączeniu:
+   1. piny silników na 0 – NAJPIERW!
+   2. wysyłaj do ESC impuls „stop” (ESC się uzbrajają)
+   3. otwórz rozmowę z komputerem
+
+loop() – W KÓŁKO, bez końca (tysiące razy na sekundę):
+   1. przyszła komenda?  → wykonaj ją
+   2. wciśnięty BOOT?    → STOP
+   3. rampa: przybliż moc do zadanej
+   4. co 50 ms punkt na wykres</code></pre>
+
+    <div class="fragment">
+      <span class="etap">1. Konfiguracja</span>
+      <div class="kod"><pre><code>// #define TRYB_MOSFET
+#define TRYB_ESC_RC                // ①
+
+const int PINY_SILNIKOW[4] = {18, 19, 20, 21};   // ②
+const float MAX_MOC = 40;          // ③
+const float RAMPA = 20;            // ④
+const int MOC_STARTU = 0;          // ⑤</code></pre></div>
+      <div class="co">
+        <p>① <code>#define</code> to przełącznik: mówi programowi, jakie mamy sterowniki silników. U nas to moduły <strong>ESC</strong>. Linijka z <code>//</code> na początku jest wyłączona (to komentarz).</p>
+        <p>② Piny silników M1, M2, M3, M4 – po kolei.</p>
+        <p>③ <strong>Bezpiecznik:</strong> programowi nie wolno dać więcej niż 40% mocy, nawet gdy wpiszesz 100.</p>
+        <p>④ Moc może rosnąć najwyżej o 20% na sekundę (zadanie 3).</p>
+        <p>⑤ Tu wpiszesz wynik zadania 1.</p>
+      </div>
+    </div>
+
+    <div class="ramka info"><span class="tytul">Kawałki 2–6: część wspólna</span>Są takie same w programach z jednym silnikiem, z czterema silnikami i w kolejnych lekcjach. Zrozum je tutaj, a w następnych programach już je rozpoznasz.</div>
+
+    <div class="fragment">
+      <span class="etap">2. Dwie moce: zadana i prawdziwa</span>
+      <div class="kod"><pre><code>bool uzbrojony = false;               // ①
+float moc_zadana[4] = {0, 0, 0, 0};   // ②
+float moc_teraz[4] = {0, 0, 0, 0};    // ③</code></pre></div>
+      <div class="co">
+        <p>① <code>false</code> = silniki zablokowane. Nawet gdy wpiszesz moc, nic się nie zakręci, dopóki nie uzbroisz (<code>u</code>).</p>
+        <p>② Ile <strong>chcesz</strong> – to wpisujesz w Serial Monitorze. Cztery pudełka, po jednym na silnik.</p>
+        <p>③ Ile jest <strong>naprawdę teraz</strong>. Rampa powoli dociąga tę liczbę do mocy zadanej.</p>
+        <p class="analogia"><strong>Analogia:</strong> moc zadana to miejsce, do którego chcesz dojechać. Moc teraz to miejsce, w którym jesteś. Rampa to ograniczenie prędkości po drodze.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">3. wyslijMoc() – mapowanie: procenty → impuls dla ESC</span>
+      <div class="kod"><pre><code>void wyslijMoc(int nr, float moc) {
+  if (!uzbrojony) moc = 0;                     // ①
+  moc = constrain(moc, 0, MAX_MOC);            // ②
+  // ③
+  float impuls_us = IMPULS_ZERO_US + moc / 100.0 * (IMPULS_MAX_US - IMPULS_ZERO_US);
+  // ④
+  uint32_t wypelnienie = impuls_us * ESC_HZ * (1 &lt;&lt; ESC_BITY) / 1000000.0;
+  // … (wysyłamy tylko wtedy, gdy liczba się zmieniła)
+  ledcWrite(PINY_SILNIKOW[nr], wypelnienie);   // ⑤
+}</code></pre></div>
+      <div class="co">
+        <p>① Rozbrojony? To moc zawsze 0. <strong>Pierwszy bezpiecznik.</strong></p>
+        <p>② <code>constrain</code> znaczy „przytnij”: poniżej 0 → 0, powyżej <code>MAX_MOC</code> → <code>MAX_MOC</code>. Wpiszesz 100 – wyjdzie 40. <strong>Drugi bezpiecznik.</strong></p>
+        <p>③ <strong>Mapowanie.</strong> ESC nie rozumie procentów. Rozumie długość impulsu: 1000 µs (1 ms) = stop, 2000 µs (2 ms) = pełny gaz. Musimy przeliczyć skalę 0–100% na skalę 1000–2000 µs:</p>
+        <p style="text-align:center"><strong>impuls = 1000 + moc ÷ 100 × 1000</strong></p>
+        <p class="analogia"><strong>Analogia:</strong> suwak. Lewy koniec to 1000 µs, prawy 2000 µs. Moc w procentach mówi, jak daleko przesunąć suwak od lewej.</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Moc</th><th>Rachunek</th><th>Impuls</th></tr></thead>
+          <tbody>
+            <tr><td>0%</td><td>1000 + 0</td><td>1000 µs – stop</td></tr>
+            <tr><td>20%</td><td>1000 + 20 ÷ 100 × 1000 = 1000 + 200</td><td>1200 µs</td></tr>
+            <tr><td>40%</td><td>1000 + 400</td><td>1400 µs – więcej program nie pozwoli</td></tr>
+            <tr><td>100%</td><td>1000 + 1000</td><td>2000 µs – pełny gaz (u nas zablokowany)</td></tr>
+          </tbody>
+        </table></div>
+<pre class="bez-dymkow"><code> stop (1000 µs):  _                     _
+                 | |___________________| |______
+ 40%  (1400 µs):  __                    __
+                 |  |__________________|  |_____
+                 |&lt;------- 20 ms -------&gt;|</code></pre>
+        <p>④ Drugie przeliczenie: mikrosekundy → liczba dla LEDC. Impuls powtarza się co 20 ms (50 razy na sekundę), a LEDC dzieli te 20 ms na 16384 kroczki (<code>1 &lt;&lt; 14</code> = 16384). Jeden kroczek to około 1,22 µs, więc impuls 1000 µs to 819 kroczków, a 1400 µs – 1146.</p>
+        <p>⑤ Wyślij liczbę do LEDC. Od teraz LEDC sam powtarza ten impuls co 20 ms, aż dostanie nową liczbę.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">4. rampa() – moc rośnie powoli</span>
+      <div class="kod"><pre><code>void rampa() {
+  float dt = (millis() - czas_rampy) / 1000.0;   // ①
+  czas_rampy = millis();
+  float krok = RAMPA * dt;                       // ②
+  for (int i = 0; i &lt; 4; i++) {
+    // ③
+    float cel = uzbrojony ? constrain(moc_zadana[i], 0, MAX_MOC) : 0;
+    // ④
+    if (moc_teraz[i] &lt; cel) moc_teraz[i] = min(moc_teraz[i] + krok, cel);
+    else moc_teraz[i] = max(moc_teraz[i] - krok, cel);
+    wyslijMoc(i, moc_teraz[i]);                  // ⑤
+  }
+}</code></pre></div>
+      <div class="co">
+        <p>① Ile sekund minęło od poprzedniego razu. <code>loop()</code> kręci się bardzo szybko, więc zwykle to około 0,001 s.</p>
+        <p>② O ile wolno zmienić moc w tym czasie: 20% na sekundę × 0,001 s = 0,02%. Malutko – ale tysiąc razy na sekundę.</p>
+        <p>③ Cel to moc zadana (przycięta do <code>MAX_MOC</code>). Gdy rozbrojony – cel to 0.</p>
+        <p>④ Mamy za mało? Dodaj krok. Za dużo? Odejmij krok. <code>min</code> i <code>max</code> pilnują, żeby nie przeskoczyć celu.</p>
+        <p>⑤ Wyślij nową moc (przez <code>wyslijMoc</code>, czyli z bezpiecznikami).</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Czas od wpisania „20”</th><th><code>moc_zadana</code></th><th><code>moc_teraz</code></th></tr></thead>
+          <tbody>
+            <tr><td>0 s</td><td>20</td><td>0</td></tr>
+            <tr><td>0,5 s</td><td>20</td><td>10</td></tr>
+            <tr><td>1 s</td><td>20</td><td>20 – dojechaliśmy</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">5. uzbroj(), stop(), przycisk BOOT</span>
+      <div class="kod"><pre><code>void uzbroj() {
+  if (millis() - czas_zera &lt; CZAS_STARTU_ESC_MS) {   // ①
+    Serial.println("Chwila! ESC się uruchamiają. …");
+    return;
+  }
+  uzbrojony = true;                                  // ②
+  // … napis i zielona dioda
+}
+
+void stop(String powod) {
+  uzbrojony = false;                                 // ③
+  // … wszystkie moce od razu na 0, napis i czerwona dioda
+}
+
+void sprawdzPrzycisk() {
+  // ④
+  if (uzbrojony &amp;&amp; digitalRead(PIN_STOP) == LOW) stop("przycisk BOOT");
+}</code></pre></div>
+      <div class="co">
+        <p>① ESC po włączeniu musi przez chwilę dostawać impuls „stop”, żeby się uruchomić (słychać wtedy piknięcia). Program pilnuje, żeby minęły 3 sekundy. Za wcześnie? Odmawia.</p>
+        <p>② Dopiero teraz silniki mogą się kręcić. Dioda robi się zielona.</p>
+        <p>③ STOP: wszystko od razu na 0 – <strong>bez rampy</strong>. Rampa jest tylko do spokojnego przyspieszania i zwalniania, a STOP ma działać natychmiast. Dioda robi się czerwona.</p>
+        <p>④ Wciśnięty przycisk BOOT daje na pinie 9 stan <code>LOW</code> (0 V). Czytamy: „jeśli uzbrojony <strong>i</strong> BOOT wciśnięty – STOP”.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">6. czytajKomende() – co wpisałeś w Serial Monitorze</span>
+      <div class="kod"><pre><code>bool czytajKomende() {
+  // zbiera znaki z Serial Monitora, aż przyjdzie Enter …
+}</code></pre></div>
+      <div class="co">
+        <p>Tej funkcji <strong>nie musisz</strong> rozumieć linijka po linijce. Wystarczy wiedzieć, co robi: zbiera literki, aż naciśniesz Enter. Pierwsza litera to komenda, a liczba trafia do <code>komenda_liczba</code>. <code>x</code> i spacja działają od razu, nawet bez Entera – żeby STOP był jak najszybszy.</p>
+        <div class="tabela-kontener"><table>
+          <thead><tr><th>Wpisujesz</th><th><code>komenda</code></th><th><code>komenda_liczba</code></th></tr></thead>
+          <tbody>
+            <tr><td><code>u</code> + Enter</td><td>'u'</td><td>0</td></tr>
+            <tr><td><code>20</code> + Enter</td><td>'m' (sama liczba to moc)</td><td>20</td></tr>
+            <tr><td><code>x</code> albo spacja</td><td>'x' – od razu</td><td>–</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">7. obsluzKomende() – PROGRAM LEKCJI</span>
+      <div class="kod"><pre><code>void obsluzKomende() {
+  if (komenda == 'x') {
+    stop("komenda x");                     // ①
+  } else if (komenda == 'u') {
+    uzbroj();                              // ②
+  } else if (komenda == 'm') {
+    if (!uzbrojony) {                      // ③
+      Serial.println("Najpierw uzbrój: wpisz u");
+      return;
+    }
+    // ④
+    moc_zadana[0] = constrain(komenda_liczba, 0, MAX_MOC);
+    // … napis „Nowa moc M1”
+  } else {
+    Serial.println("Znam komendy: u, x, liczba 0-100");   // ⑤
+  }
+}</code></pre></div>
+      <div class="co">
+        <p><code>else if</code> znaczy „a jeśli nie, to sprawdź, czy…”. Program sprawdza warunki po kolei i robi tylko <strong>pierwszą</strong> pasującą rzecz. <code>'x'</code> w apostrofach to jedna literka.</p>
+        <p>① <code>x</code> → STOP. ② <code>u</code> → uzbrój.</p>
+        <p>③ Moc, a silniki rozbrojone? Przypomnij, żeby najpierw uzbroić, i nic więcej nie rób.</p>
+        <p>④ Wpisz moc do pudełka nr 0, czyli silnika M1 (liczymy od zera!).</p>
+        <p>⑤ Każda inna literka → podpowiedź, jakie są komendy.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">8. setup() i loop()</span>
+      <div class="kod"><pre><code>void setup() {
+  silnikiNaZero();           // ① NAJPIERW silniki na 0!
+  silnikiStart();            // ②
+  Serial.begin(115200);
+  // … napis powitalny
+}
+
+void loop() {
+  if (czytajKomende()) obsluzKomende();   // ③
+  sprawdzPrzycisk();                      // ④
+  rampa();                                // ⑤
+  if (millis() - czas_wykresu &gt;= 50) {    // ⑥
+    // … zadana, moc i start na wykres
+  }
+}</code></pre></div>
+      <div class="co">
+        <p>① Pierwsza rzecz po włączeniu: piny silników na 0 V, zanim stanie się cokolwiek innego. Pin, który „wisi” bez ustawienia, mógłby zostać źle zrozumiany przez ESC.</p>
+        <p>② Włącz LEDC i od razu wysyłaj impuls „stop”. ESC zaczynają się uruchamiać – po 3 sekundach wolno uzbroić.</p>
+        <p>③–⑥ <code>loop()</code> robi w kółko cztery rzeczy: komenda? → BOOT? → rampa → wykres co 50 ms. W <code>loop()</code> nie ma żadnego <code>delay</code>, więc program nigdy nie stoi – dlatego STOP działa natychmiast.</p>
+        <p>Na wykresie, chwilę po wpisaniu <code>20</code>:</p>
+        <div class="przyklad-wyjscia">zadana:20.00,moc:7.40,start:0</div>
+        <p><code>zadana</code> skacze od razu, a <code>moc</code> idzie za nią po pochylni.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="krok kontrolny" id="przed">
+    <h2>Zawołaj prowadzącego, zanim uzbroisz silniki</h2>
+    <p>Prowadzący sprawdzi, czy śmigła są dobrze założone, dron jest na prowadnicy i nikt nie trzyma rąk przy śmigłach.</p>
+  </section>
+
+  <section class="krok" id="zadania">
+    <h2><span class="nr">4</span>Zadania</h2>
+    <ol>
+      <li><strong>Próg startu.</strong> Wpisz <code>u</code>, a potem moc 5, 6, 7… aż śmigło ruszy. Zapisz tę wartość w <code>MOC_STARTU</code> i wgraj program jeszcze raz – na Plotterze pojawi się pozioma linia <code>start</code>.
+        <div class="kod"><pre><code>// PRZED:
+const int MOC_STARTU = 0;
+// PO (to tylko przykład – wpisz SWÓJ wynik):
+const int MOC_STARTU = 12;</code></pre></div>
+        Poniżej tej mocy silnik może cicho piszczeć, ale się nie kręci – za mało siły, żeby ruszyć.
+      </li>
+      <li><strong>Mapowanie.</strong> Policz na kartce, jaki impuls dostaje ESC przy mocy 10%, 25% i 40%. Wzór: <code>impuls = 1000 + moc ÷ 100 × 1000</code> [µs]. Przykład dla 20%: 1000 + 200 = 1200 µs.
+        <details class="rozwiazanie"><summary>Sprawdź odpowiedzi</summary>
+          <p>10% → 1100 µs, 25% → 1250 µs, 40% → 1400 µs.</p>
+          <p><em>Dla chętnych:</em> ile to kroczków LEDC? Kroczki = impuls × 50 × 16384 ÷ 1 000 000. Wychodzi 901, 1024 i 1146.</p>
+        </details>
+      </li>
+      <li><strong>Rampa.</strong> Zmień <code>RAMPA</code> na 5, wgraj i wpisz <code>20</code>. Potem spróbuj 40. Jak zmienia się pochylnia na Plotterze?
+        <div class="kod"><pre><code>// PRZED:
+const float RAMPA = 20;
+// PO:
+const float RAMPA = 5;</code></pre></div>
+        Przy 5% na sekundę od 0 do 20% jedziemy 4 sekundy. Przy 40 – pół sekundy.
+      </li>
+    </ol>
+    <div class="ramka info"><span class="tytul">Zapamiętaj</span>
+      <ol>
+        <li>ESP32 nie daje silnikowi prądu – wysyła do ESC impuls. Długość impulsu (1000–2000 µs) mówi, jaka ma być moc.</li>
+        <li>Procenty trzeba przeliczyć na impuls – to jest mapowanie.</li>
+        <li>Bezpieczeństwo: start rozbrojony, <code>MAX_MOC</code>, rampa, a STOP (<kbd>x</kbd>, spacja, BOOT) działa natychmiast.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/szkice.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

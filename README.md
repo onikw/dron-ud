@@ -41,16 +41,16 @@ img/                      logo-ud.png
 |:--|:--|:--|
 | 2 (7.11) | `L01_pierwszy_program` | Serial (UART), mruganie diodą RGB_BUILTIN |
 | 2 | `L02_skaner_i2c` | skan adresów 1–126 z nazwami urządzeń |
-| 2 (dla chętnych) | `L03_wysokosc` | czujnik odległości VL53L0X, 33 ms, Plotter |
-| 2 (dla chętnych) | `L04_akcelerometr` | MPU6050 przez Wire: WHO_AM_I, rejestry, g i °/s |
-| 3 (21.11) | `L05_pwm_dioda` | PWM ręcznie i wolno, potem LEDC |
+| 3 (5.12) | `L03_wysokosc` | czujnik odległości VL53L0X, 33 ms, Plotter |
+| 3 | `L04_akcelerometr` | MPU6050 przez Wire: WHO_AM_I, rejestry, g i °/s |
+| 3 | `L05_pwm_dioda` | PWM ręcznie i wolno, potem LEDC |
 | 3 | `L06_jeden_silnik` | moc z Serial Monitora, rampa, MAX_MOC |
 | 3 | `L07_cztery_silniki` | tablica pinów, test kolejności i kierunków |
-| 4 (5.12) | `L08_filtr` | surowy / średnia z N / filtr wykładniczy |
+| 4 (12.12) | `L08_filtr` | surowy / średnia z N / filtr wykładniczy |
 | 4 | `L09_trzymaj_wysokosc` | moc zawisu + PID, komendy, anti-windup |
 | 5 (19.12) | `L10_misja` | maszyna stanów, tablica kroków, start „s” |
 
-Każdy szkic jest samodzielny (tylko `Wire` i biblioteka czujnika). Czujnik odległości to **VL53L0X** (biblioteka Pololu „VL53L0X”). Do rozpoznania modelu służy `narzedzia/rozpoznaj_laser/`. Do sprawdzenia całego drona służy `narzedzia/test_drona/` (skan I2C, pomiary VL53L0X i MPU6050 na żywo, po `u` i `t` silniki po kolei 0 → 100% → 0; pierwszy raz bez śmigieł). I2C: `Wire.setClock(100000)` i `Wire.setTimeOut(50)` (kabel ok. 1 m). Szkice z silnikami: najpierw wyjścia ESC na 0, start rozbrojony, `u` uzbraja, `x`/spacja i BOOT (GPIO9) to STOP, `MAX_MOC` 60%, zawsze rampa. L09 i L10: STOP przy braku pomiaru > 200 ms, wysokości > `WYSOKOSC_MAX` i po `CZAS_MAX`, z wypisaniem powodu. Tryb ESC wybiera jeden `#define`: `TRYB_ESC_RC` (domyślny – nasze mini ESC 1S 10A to regulatory RC: impuls 1000–2000 µs, 50 Hz) albo `TRYB_MOSFET` (moduły MOSFET bez procesora, LEDC 20 kHz, 10 bitów). W `TRYB_MOSFET` regulatory RC kręcą tylko przy 100%.
+Każdy szkic jest samodzielny (tylko `Wire` i biblioteka czujnika). Czujnik odległości to **VL53L0X** (biblioteka Pololu „VL53L0X”). Do rozpoznania modelu służy `narzedzia/rozpoznaj_laser/`. Do sprawdzenia całego drona służy `narzedzia/test_drona/` (skan I2C, pomiary VL53L0X i MPU6050 na żywo, po `u` i `t` silniki po kolei 0 → 40% → 0, komenda `m` trzyma stałą moc; pierwszy raz bez śmigieł). I2C: `Wire.setClock(100000)` i `Wire.setTimeOut(50)` (kabel ok. 1 m). Szkice z silnikami: najpierw wyjścia ESC na 0, start rozbrojony, `u` uzbraja, `x`/spacja i BOOT (GPIO9) to STOP, `MAX_MOC` 40%, zawsze rampa. L09 i L10: STOP przy braku pomiaru > 200 ms, wysokości > `WYSOKOSC_MAX` i po `CZAS_MAX`, z wypisaniem powodu. Tryb ESC wybiera jeden `#define`: `TRYB_ESC_RC` (domyślny – nasze mini ESC 1S 10A to regulatory RC: impuls 1000–2000 µs, 50 Hz) albo `TRYB_MOSFET` (moduły MOSFET bez procesora, LEDC 20 kHz, 10 bitów). W `TRYB_MOSFET` regulatory RC kręcą tylko przy 100%. Szkice od pierwszej chwili wysyłają „stop” (1000 µs) i pozwalają uzbroić dopiero po `CZAS_STARTU_ESC_MS` (3 s) „stopu” – ESC mają ochronę startu. Zakres impulsu: `IMPULS_ZERO_US` / `IMPULS_MAX_US`. Zasilanie ESC: 3,5–6 V, najlepiej ok. 4,0–4,2 V (szczegóły i diagnoza na `prowadzacy.html`).
 
 ## Jak zmienić piny i układ silników
 
