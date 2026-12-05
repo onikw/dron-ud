@@ -138,7 +138,7 @@ window.QUIZY = {
     wyjasnienie: "Każdy adres to jedno urządzenie. Brak 0x29 oznacza, że czujnik odległości nie odpowiedział na „pukanie”."
   },
   laser: {
-    gdzie: "Zajęcia 2 · Pomiar wysokości",
+    gdzie: "Zajęcia 3 · Pomiar wysokości",
     pytanie: "Czujnik odległości mierzy…",
     odpowiedzi: [
       "czas, po którym wraca odbite światło",
@@ -149,7 +149,7 @@ window.QUIZY = {
     wyjasnienie: "To pomiar czasu lotu światła (ToF). Odległość = prędkość światła × czas / 2."
   },
   akcelerometr: {
-    gdzie: "Zajęcia 2 · Akcelerometr",
+    gdzie: "Zajęcia 3 · Akcelerometr",
     pytanie: "Dron stoi płasko na stole. Ile pokazuje oś Z akcelerometru?",
     odpowiedzi: ["0 g", "około 1 g", "około 10 g"],
     poprawna: 1,
@@ -158,7 +158,7 @@ window.QUIZY = {
 
   // ---------- Zajęcia 3 ----------
   esc: {
-    gdzie: "Zajęcia 3 · Podłączenie ESC",
+    gdzie: "Zajęcia 3 · Podłączenie od nowa",
     pytanie: "Dlaczego ESP32 i moduły ESC muszą mieć wspólną masę (GND)?",
     odpowiedzi: [
       "Bo inaczej sygnał PWM nie ma punktu odniesienia i ESC go nie zrozumie",

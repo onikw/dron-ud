@@ -479,58 +479,81 @@
   }
   function plytkaX(kol) { return PL.x0 + (kol - 1) * PL.p; }
 
-  R.plytka = function (box) {
-    var podzielone = false, esp = false;
-    var przew = K.przewodyI2C || {};
-    var J1 = (K.pinout && K.pinout.J1) || [], J3 = (K.pinout && K.pinout.J3) || [];
-    var ESP_OD = 8;   // kolumna pierwszej nóżki
+  var ESP_OD = 8;   // kolumna płytki stykowej, w której stoi pierwsza nóżka ESP32
+  // Na rysunkach ESP32 leży poziomo, USB po lewej. Wtedy złącze J1 jest na górze, J3 na dole,
+  // a nóżki idą od strony USB – odwrotnie niż w config.js (tam od góry płytki stojącej pionowo).
+  function nozkiPoziomo(zlacze) { return ((K.pinout && K.pinout[zlacze]) || []).slice().reverse(); }
+
+  // Pusta płytka stykowa: tło, szyny zasilania, napisy i otwory.
+  // Każdy otwór ma data-g – nazwę grupy otworów połączonych ze sobą.
+  function plytkaBaza(podzielone) {
     function grupa(rzad, kol) {
       if ("abcde".indexOf(rzad) >= 0) return "k" + kol + "-ae";
       if ("fghij".indexOf(rzad) >= 0) return "k" + kol + "-fj";
       return "s" + rzad + (podzielone ? (kol <= 15 ? "-L" : "-P") : "");
     }
+    var W = PL.x0 + PL.kol * PL.p + 26;
+    var s = '<rect x="8" y="8" width="' + (W - 16) + '" height="356" rx="12" fill="#F4F3EE" stroke="#BDB9AD" stroke-width="2"/>' +
+      '<rect x="20" y="182" width="' + (W - 40) + '" height="12" rx="3" fill="#E2E0D8"/>';
+    // linie szyn
+    [["g+", "#D7352A", 21], ["g-", "#1F5FC8", 57], ["d+", "#D7352A", 315], ["d-", "#1F5FC8", 351]].forEach(function (sz) {
+      if (podzielone) {
+        s += '<line x1="' + (plytkaX(1) - 8) + '" x2="' + (plytkaX(15) + 8) + '" y1="' + sz[2] + '" y2="' + sz[2] + '" stroke="' + sz[1] + '" stroke-width="2"/>';
+        s += '<line x1="' + (plytkaX(16) - 8) + '" x2="' + (plytkaX(30) + 8) + '" y1="' + sz[2] + '" y2="' + sz[2] + '" stroke="' + sz[1] + '" stroke-width="2"/>';
+      } else s += '<line x1="' + (plytkaX(1) - 8) + '" x2="' + (plytkaX(30) + 8) + '" y1="' + sz[2] + '" y2="' + sz[2] + '" stroke="' + sz[1] + '" stroke-width="2"/>';
+    });
+    s += '<text x="22" y="35" font-size="13" font-weight="800" fill="#D7352A">+</text><text x="23" y="53" font-size="15" font-weight="800" fill="#1F5FC8">−</text>';
+    s += '<text x="22" y="329" font-size="13" font-weight="800" fill="#D7352A">+</text><text x="23" y="347" font-size="15" font-weight="800" fill="#1F5FC8">−</text>';
+    if (podzielone) s += '<text x="' + ((plytkaX(15) + plytkaX(16)) / 2) + '" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#C7372B">przerwa</text>';
+    "abcdefghij".split("").forEach(function (r) {
+      s += '<text x="' + (PL.x0 - 16) + '" y="' + (plytkaY(r) + 4) + '" font-size="11" fill="#6B7385">' + r + "</text>";
+    });
+    for (var k = 1; k <= PL.kol; k++) {
+      if (k === 1 || k % 5 === 0) s += '<text x="' + plytkaX(k) + '" y="80" text-anchor="middle" font-size="10" fill="#6B7385">' + k + "</text>";
+      ["g+", "g-", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "d+", "d-"].forEach(function (r) {
+        var szyna = r.length === 2;
+        if (szyna && k % 6 === 0) return;   // na szynach otwory są w grupach po 5
+        s += '<rect class="otwor" data-r="' + r + '" data-k="' + k + '" data-g="' + grupa(r, k) + '" x="' + (plytkaX(k) - 5) + '" y="' + (plytkaY(r) - 5) +
+          '" width="10" height="10" rx="2" fill="#4A4A4A"/>';
+      });
+    }
+    return s;
+  }
+
+  // ESP32 wpięte w płytkę: nóżki J1 w rzędzie b, J3 w rzędzie i.
+  // czerwone = nazwy nóżek, które dostają czerwoną ramkę („tu nic nie wpinamy”).
+  function plytkaEsp(J1, J3, czerwone) {
+    czerwone = czerwone || [];
+    var x1 = plytkaX(ESP_OD) - 9, x2 = plytkaX(ESP_OD + 15) + 9;
+    var s = '<rect x="' + x1 + '" y="' + (plytkaY("b") - 12) + '" width="' + (x2 - x1) + '" height="' + (plytkaY("i") - plytkaY("b") + 24) +
+      '" rx="6" fill="#13171F" opacity=".88"/>' +
+      '<rect x="' + (x2 - 52) + '" y="' + (plytkaY("d") - 4) + '" width="40" height="54" rx="4" fill="#B8BEC9"/>' +
+      '<text x="' + ((x1 + x2) / 2 - 20) + '" y="' + (plytkaY("e") + 18) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#F5F4EF">ESP32-C6</text>' +
+      '<rect x="' + (x1 - 2) + '" y="' + (plytkaY("e") + 4) + '" width="22" height="26" rx="3" fill="#8A91A3"/>' +
+      '<text x="' + (x1 + 9) + '" y="' + (plytkaY("e") + 42) + '" text-anchor="middle" font-size="9" fill="#F5F4EF">USB</text>';
+    for (var n = 0; n < 16; n++) {
+      var kx = plytkaX(ESP_OD + n);
+      s += '<rect x="' + (kx - 4) + '" y="' + (plytkaY("b") - 4) + '" width="8" height="8" fill="#E8B90C"/>' +
+        '<rect x="' + (kx - 4) + '" y="' + (plytkaY("i") - 4) + '" width="8" height="8" fill="#E8B90C"/>' +
+        '<text x="' + kx + '" y="' + (plytkaY("c") + 6) + '" text-anchor="middle" font-size="8" fill="#F5F4EF">' + (J1[n] || "") + "</text>" +
+        '<text x="' + kx + '" y="' + (plytkaY("h") + 1) + '" text-anchor="middle" font-size="8" fill="#F5F4EF">' + (J3[n] || "") + "</text>";
+      if (czerwone.indexOf(J1[n]) >= 0)
+        s += '<rect x="' + (kx - 9) + '" y="' + (plytkaY("c") - 4) + '" width="18" height="14" rx="3" fill="none" stroke="#FF5A4E" stroke-width="1.8"/>';
+      if (czerwone.indexOf(J3[n]) >= 0)
+        s += '<rect x="' + (kx - 9) + '" y="' + (plytkaY("h") - 9) + '" width="18" height="14" rx="3" fill="none" stroke="#FF5A4E" stroke-width="1.8"/>';
+    }
+    return s;
+  }
+
+  R.plytka = function (box) {
+    var podzielone = false, esp = false;
+    var przew = K.przewodyI2C || {};
+    var J1 = nozkiPoziomo("J1"), J3 = nozkiPoziomo("J3");
     function zbuduj() {
       var W = PL.x0 + PL.kol * PL.p + 26;
-      var s = '<svg viewBox="0 0 ' + W + ' 372" role="img" aria-label="Płytka stykowa – kliknij otwór">' +
-        '<rect x="8" y="8" width="' + (W - 16) + '" height="356" rx="12" fill="#F4F3EE" stroke="#BDB9AD" stroke-width="2"/>' +
-        '<rect x="20" y="182" width="' + (W - 40) + '" height="12" rx="3" fill="#E2E0D8"/>';
-      // linie szyn
-      [["g+", "#D7352A", 21], ["g-", "#1F5FC8", 57], ["d+", "#D7352A", 315], ["d-", "#1F5FC8", 351]].forEach(function (sz) {
-        if (podzielone) {
-          s += '<line x1="' + (plytkaX(1) - 8) + '" x2="' + (plytkaX(15) + 8) + '" y1="' + sz[2] + '" y2="' + sz[2] + '" stroke="' + sz[1] + '" stroke-width="2"/>';
-          s += '<line x1="' + (plytkaX(16) - 8) + '" x2="' + (plytkaX(30) + 8) + '" y1="' + sz[2] + '" y2="' + sz[2] + '" stroke="' + sz[1] + '" stroke-width="2"/>';
-        } else s += '<line x1="' + (plytkaX(1) - 8) + '" x2="' + (plytkaX(30) + 8) + '" y1="' + sz[2] + '" y2="' + sz[2] + '" stroke="' + sz[1] + '" stroke-width="2"/>';
-      });
-      s += '<text x="22" y="35" font-size="13" font-weight="800" fill="#D7352A">+</text><text x="23" y="53" font-size="15" font-weight="800" fill="#1F5FC8">−</text>';
-      s += '<text x="22" y="329" font-size="13" font-weight="800" fill="#D7352A">+</text><text x="23" y="347" font-size="15" font-weight="800" fill="#1F5FC8">−</text>';
-      if (podzielone) s += '<text x="' + ((plytkaX(15) + plytkaX(16)) / 2) + '" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#C7372B">przerwa</text>';
-      "abcdefghij".split("").forEach(function (r) {
-        s += '<text x="' + (PL.x0 - 16) + '" y="' + (plytkaY(r) + 4) + '" font-size="11" fill="#6B7385">' + r + "</text>";
-      });
-      for (var k = 1; k <= PL.kol; k++) {
-        if (k === 1 || k % 5 === 0) s += '<text x="' + plytkaX(k) + '" y="80" text-anchor="middle" font-size="10" fill="#6B7385">' + k + "</text>";
-        ["g+", "g-", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "d+", "d-"].forEach(function (r) {
-          var szyna = r.length === 2;
-          if (szyna && k % 6 === 0) return;   // na szynach otwory są w grupach po 5
-          s += '<rect class="otwor" data-r="' + r + '" data-k="' + k + '" data-g="' + grupa(r, k) + '" x="' + (plytkaX(k) - 5) + '" y="' + (plytkaY(r) - 5) +
-            '" width="10" height="10" rx="2" fill="#4A4A4A"/>';
-        });
-      }
+      var s = '<svg viewBox="0 0 ' + W + ' 372" role="img" aria-label="Płytka stykowa – kliknij otwór">' + plytkaBaza(podzielone);
       if (esp) {
-        var x1 = plytkaX(ESP_OD) - 9, x2 = plytkaX(ESP_OD + 15) + 9;
-        s += '<g pointer-events="none"><rect x="' + x1 + '" y="' + (plytkaY("b") - 12) + '" width="' + (x2 - x1) + '" height="' + (plytkaY("i") - plytkaY("b") + 24) +
-          '" rx="6" fill="#13171F" opacity=".88"/>' +
-          '<rect x="' + (x2 - 52) + '" y="' + (plytkaY("d") - 4) + '" width="40" height="54" rx="4" fill="#B8BEC9"/>' +
-          '<text x="' + ((x1 + x2) / 2 - 20) + '" y="' + (plytkaY("e") + 18) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#F5F4EF">ESP32-C6</text>' +
-          '<rect x="' + (x1 - 2) + '" y="' + (plytkaY("e") + 4) + '" width="22" height="26" rx="3" fill="#8A91A3"/>' +
-          '<text x="' + (x1 + 9) + '" y="' + (plytkaY("e") + 42) + '" text-anchor="middle" font-size="9" fill="#F5F4EF">USB</text>';
-        for (var n = 0; n < 16; n++) {
-          var kx = plytkaX(ESP_OD + n);
-          s += '<rect x="' + (kx - 4) + '" y="' + (plytkaY("b") - 4) + '" width="8" height="8" fill="#E8B90C"/>' +
-            '<rect x="' + (kx - 4) + '" y="' + (plytkaY("i") - 4) + '" width="8" height="8" fill="#E8B90C"/>' +
-            '<text x="' + kx + '" y="' + (plytkaY("c") + 6) + '" text-anchor="middle" font-size="8" fill="#F5F4EF">' + (J1[n] || "") + "</text>" +
-            '<text x="' + kx + '" y="' + (plytkaY("h") + 1) + '" text-anchor="middle" font-size="8" fill="#F5F4EF">' + (J3[n] || "") + "</text>";
-        }
+        s += '<g pointer-events="none">' + plytkaEsp(J1, J3);
         // przewody I2C w rzędzie a
         var doPinu = { "3V3": "3V3", GND: "GND", SDA: String(K.piny ? K.piny.sda : 6), SCL: String(K.piny ? K.piny.scl : 7) };
         Object.keys(doPinu).forEach(function (sygnal) {
@@ -581,6 +604,79 @@
     $(box, ".pl-esp").onclick = function () { esp = !esp; this.classList.toggle("aktywny", esp); this.textContent = esp ? "Ukryj ESP32" : "Pokaż ESP32 na płytce"; zbuduj(); };
     $(box, ".pl-dziel").onclick = function () { podzielone = !podzielone; this.classList.toggle("aktywny", podzielone); zbuduj(); };
     zbuduj();
+  };
+
+  // =====================================================================
+  // 7b. Płytka ze wszystkimi przewodami (zajęcia 3: podłączenie od nowa)
+  // =====================================================================
+  R.plytkaPolaczenia = function (box) {
+    var P = K.przewodyI2C || {}, piny = K.piny || {};
+    var silPiny = piny.silniki || [18, 19, 20, 21], sil = K.silniki || [];
+    var J1 = nozkiPoziomo("J1"), J3 = nozkiPoziomo("J3");
+    var gdzie = { "przod-lewy": "przód, lewy", "przod-prawy": "przód, prawy", "tyl-prawy": "tył, prawy", "tyl-lewy": "tył, lewy" };
+    var T = 112;                 // płytka przesunięta w dół – nad nią idą przewody czujników
+    var DOL = T + 364;           // dolna krawędź płytki – pod nią idą sygnały silników
+    var W = PL.x0 + PL.kol * PL.p + 26;
+    var opisI2C = {
+      GND: "masa – wspólne „zero” dla ESP32, czujników i silników. Na dronie ten przewód jest połączony z minusem ESC",
+      "3V3": "zasilanie 3,3 V dla obu czujników. Uwaga: tuż obok jest nóżka 5V – nie tam",
+      SDA: "dane I2C – tędy płyną liczby z czujników",
+      SCL: "zegar I2C – takt, w którym ESP32 i czujniki nadają"
+    };
+    var przewody = [];
+    [["GND", "GND"], ["3V3", "3V3"], ["SDA", String(piny.sda)], ["SCL", String(piny.scl)]].forEach(function (p) {
+      var idx = J1.indexOf(p[1]);
+      if (idx < 0) return;
+      przewody.push({ gora: true, kol: ESP_OD + idx, kolor: kolor(P[p[0]]), napis: p[0] + " · " + (P[p[0]] || ""),
+        opis: "<b>" + p[0] + "</b> (" + (P[p[0]] || "") + ") → nóżka <b>" + p[1] + "</b>: " + opisI2C[p[0]] + "." });
+    });
+    silPiny.forEach(function (pin, i) {
+      var idx = J3.indexOf(String(pin)), m = sil[i] || { nr: "M" + (i + 1) };
+      if (idx < 0) return;
+      przewody.push({ gora: false, kol: ESP_OD + idx, kolor: kolor("pomarańczowy"), napis: m.nr + " · nóżka " + pin,
+        opis: "<b>" + m.nr + "</b> (" + (gdzie[m.pozycja] || "") + ") → nóżka <b>" + pin + "</b>: sygnał dla ESC tego silnika. " +
+          "Który to przewód, sprawdzisz, śledząc go palcami od ESC przy silniku " + m.nr + "." });
+    });
+    // Poziomy dobrane tak, żeby przewody się nie krzyżowały:
+    // na górze im dalej w prawo, tym wyżej; na dole im dalej w prawo, tym niżej.
+    var gorne = przewody.filter(function (p) { return p.gora; }).sort(function (a, b) { return b.kol - a.kol; });
+    var dolne = przewody.filter(function (p) { return !p.gora; }).sort(function (a, b) { return a.kol - b.kol; });
+    gorne.forEach(function (p, i) { p.y = 26 + i * 22; p.y0 = T + plytkaY("a"); });
+    dolne.forEach(function (p, i) { p.y = DOL + 22 + i * 22; p.y0 = T + plytkaY("j"); });
+    var H = DOL + 22 * Math.max(dolne.length, 1) + 22;
+
+    var s = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Płytka stykowa z ESP32 i wszystkimi przewodami">' +
+      '<g transform="translate(0 ' + T + ')" pointer-events="none">' + plytkaBaza(false) + plytkaEsp(J1, J3, ["5V", "9"]) + "</g>";
+    przewody.forEach(function (p, i) {
+      var x = plytkaX(p.kol), d = "M" + x + " " + p.y0 + " L" + x + " " + p.y + " L16 " + p.y;
+      s += '<g class="pp-przewod klikalne" data-i="' + i + '" tabindex="0" role="button" aria-label="Przewód ' + p.napis + '">' +
+        '<path d="' + d + '" fill="none" stroke="transparent" stroke-width="16"/>' +   // szerszy obszar do klikania
+        '<path d="' + d + '" fill="none" stroke="' + p.kolor +
+        '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 1px #13171F)"/>' +
+        '<circle cx="' + x + '" cy="' + p.y0 + '" r="5" fill="' + p.kolor + '" stroke="#13171F" stroke-width="1.5"/>' +
+        '<text x="' + (x - 8) + '" y="' + (p.y - 6) + '" text-anchor="end" font-size="11.5" font-weight="700" fill="#13171F">' + p.napis + "</text></g>";
+    });
+    // wiązka kabla po lewej: tędy przewody idą do drona
+    [gorne, dolne].forEach(function (lista) {
+      if (!lista.length) return;
+      var y1 = lista[0].y, y2 = lista[lista.length - 1].y;
+      s += '<rect x="4" y="' + (y1 - 8) + '" width="14" height="' + (y2 - y1 + 16) + '" rx="5" fill="#13171F"/>' +
+        '<text transform="translate(14.5 ' + (y1 + y2) / 2 + ') rotate(-90)" text-anchor="middle" font-size="9" font-weight="700" fill="#F5F4EF">do drona</text>';
+    });
+    s += "</svg>";
+    html(box, '<div class="przewin">' + s + '</div>' +
+      '<div class="wynik" aria-live="polite">Kliknij przewód, żeby zobaczyć, dokąd idzie i po co jest.</div>' +
+      '<p class="podpis">Rysunek poglądowy: ESP32 leży tu USB w lewo. Wasze może leżeć odwrotnie – liczą się napisy przy nóżkach. ' +
+      'Sygnały silników są tu pomarańczowe, wasze przewody mogą mieć inne kolory. <b>Czerwone ramki</b> to nóżki 5V i 9 – tam nic nie wpinamy. ' +
+      'Zasilania silników na płytce nie ma: podłącza je prowadzący.</p>');
+    box.querySelectorAll(".pp-przewod").forEach(function (g) {
+      function klik() {
+        box.querySelectorAll(".pp-przewod").forEach(function (x) { x.style.opacity = x === g ? "1" : "0.25"; });
+        $(box, ".wynik").innerHTML = przewody[+g.getAttribute("data-i")].opis;
+      }
+      g.addEventListener("click", klik);
+      g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); klik(); } });
+    });
   };
 
   // =====================================================================
@@ -868,7 +964,7 @@
       s += '<line x1="150" y1="' + (268 + i * 20) + '" x2="' + x + '" y2="' + (268 + i * 20) + '" stroke="' + kk + '" stroke-width="4"/>';
       s += '<circle cx="' + x + '" cy="' + (118 + i * 20) + '" r="5" fill="' + kk + '" stroke="#13171F"/>';
       s += '<circle cx="' + x + '" cy="' + (268 + i * 20) + '" r="5" fill="' + kk + '" stroke="#13171F"/>';
-      // kabel ok. 1 m (lekko skręcony)
+      // kabel ok. 50 cm (lekko skręcony)
       var yk = 120 + i * 40;
       s += '<path d="M' + x + " " + yBus + " L" + x + " " + (yBus + 4) + " C " + (x + 60) + " " + (yBus + 4) + ", 300 " + yk + ", 330 " + yk +
         " C 360 " + (yk - 8) + ", 380 " + (yk + 8) + ", 410 " + yk + " C 440 " + (yk - 8) + ", 460 " + (yk + 8) + ", 490 " + yk + " L600 " + yk + '" fill="none" stroke="' + kk +
@@ -879,7 +975,7 @@
       s += '<text x="760" y="' + (yk + 5) + '" text-anchor="end" font-size="13" font-weight="800" fill="#FFFFFF">' + naEsp[sy] + "</text>";
       s += "</g>";
     });
-    s += '<text x="410" y="96" text-anchor="middle" font-size="13" fill="#4A5060">kabel ok. 1 m</text>' +
+    s += '<text x="410" y="96" text-anchor="middle" font-size="13" fill="#4A5060">kabel ok. 50 cm</text>' +
       '<text x="611" y="300" text-anchor="middle" font-size="11" fill="#4A5060">płytka</text><text x="611" y="313" text-anchor="middle" font-size="11" fill="#4A5060">stykowa</text>' +
       '<rect x="680" y="90" width="90" height="170" rx="8" fill="#13171F"/>' +
       '<text x="725" y="80" text-anchor="middle" font-size="14" font-weight="800" fill="#13171F">' + (K.plytka ? "ESP32-C6" : "ESP32") + "</text>" +

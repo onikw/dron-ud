@@ -22,9 +22,9 @@
       { id: "z2-08", plik: "zajecia-2/08-skaner.html", tytul: "I2C i skaner" }
     ] },
     { nr: 3, tytul: "Zajęcia 3: Czujniki i silniki", data: "5.12", strony: [
-      { id: "z3-01", plik: "zajecia-3/01-wysokosc.html", tytul: "Pomiar wysokości" },
-      { id: "z3-02", plik: "zajecia-3/02-akcelerometr.html", tytul: "Akcelerometr" },
-      { id: "z3-03", plik: "zajecia-3/03-podlaczenie-esc.html", tytul: "Podłączenie ESC" },
+      { id: "z3-01", plik: "zajecia-3/01-podlaczenie.html", tytul: "Podłączenie od nowa" },
+      { id: "z3-02", plik: "zajecia-3/02-wysokosc.html", tytul: "Pomiar wysokości" },
+      { id: "z3-03", plik: "zajecia-3/03-akcelerometr.html", tytul: "Akcelerometr" },
       { id: "z3-04", plik: "zajecia-3/04-pwm.html", tytul: "PWM i dioda" },
       { id: "z3-05", plik: "zajecia-3/05-jeden-silnik.html", tytul: "Jeden silnik" },
       { id: "z3-06", plik: "zajecia-3/06-cztery-silniki.html", tytul: "Cztery silniki" }

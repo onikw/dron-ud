@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podłączenie od nowa · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z3-01" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 3 › Rozdział 1</div>
+<h1>Podłączenie od nowa: czujniki i silniki</h1>
+  <p class="wstep">Zaczynamy od pustej płytki stykowej. Podłączycie wszystko od zera: najpierw czujniki, potem sygnały silników. Robicie to raz – potem przez całe zajęcia nic nie przepinacie.</p>
+
+  <section class="krok" id="co-z-czym" data-odhacz="Rozumiem">
+    <h2><span class="nr">1</span>Co z czym łączymy</h2>
+    <p>Z drona schodzi jeden kabel. Są w nim trzy grupy przewodów:</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Grupa</th><th>Przewody</th><th>Dokąd</th><th>Kto wpina</th></tr></thead>
+      <tbody>
+        <tr><td><b>Czujniki</b> (I2C)</td>
+          <td>4: <span data-k="przewodyI2C.3V3" data-kolor>czerwony</span>, <span data-k="przewodyI2C.GND" data-kolor>czarny</span>, <span data-k="przewodyI2C.SDA" data-kolor>niebieski</span>, <span data-k="przewodyI2C.SCL" data-kolor>żółty</span></td>
+          <td>ESP32: nóżki <b>3V3</b>, <b>GND</b>, <b data-k="piny.sda">6</b>, <b data-k="piny.scl">7</b></td><td>wy</td></tr>
+        <tr><td><b>Sygnały silników</b></td>
+          <td>4 cienkie, po jednym z każdego ESC</td>
+          <td>ESP32: nóżki <b data-k="piny.silniki">18, 19, 20, 21</b></td><td>wy</td></tr>
+        <tr><td><b>Zasilanie silników</b></td>
+          <td>plus i minus dla modułów ESC</td>
+          <td>przetwornica – <strong>nigdy</strong> płytka stykowa</td><td>prowadzący</td></tr>
+      </tbody>
+    </table></div>
+    <p class="analogia"><strong>Analogia:</strong> dron jest jak człowiek. Przewody czujników to nerwy, którymi zmysły – „oczy” (laser) i „błędnik” (MPU6050) – wysyłają informacje do mózgu, czyli do ESP32. Sygnały silników to nerwy, którymi mózg wydaje polecenia mięśniom. A zasilanie silników to jedzenie dla mięśni: nie idzie przez mózg, przychodzi osobno.</p>
+    <p><strong>Masa (GND) jest wspólna</strong> dla ESP32, czujników i silników. To wspólne „zero”, od którego ESC mierzy sygnał. U nas czarny przewód czujników jest na dronie połączony z minusem ESC, więc <strong>osobnego przewodu masy dla silników nie wpinacie</strong>.</p>
+    <p>Tak wygląda płytka, gdy wszystko jest wpięte. Kliknij przewód, żeby zobaczyć, dokąd idzie.</p>
+    <div data-rysunek="plytkaPolaczenia"></div>
+    <div data-quiz="esc"></div>
+  </section>
+
+  <section class="krok" id="przygotuj">
+    <h2><span class="nr">2</span>Przygotuj stanowisko</h2>
+    <ol>
+      <li>Kabel USB <strong>odłączony</strong> od komputera.</li>
+      <li>Zasilacz silników <strong>wyłączony</strong>. Nie ruszacie go – włącza go prowadzący.</li>
+      <li>Śmigła <strong>zdjęte</strong>.</li>
+      <li>Jeśli na płytce zostały przewody z poprzednich zajęć, <strong>wyjmijcie wszystkie</strong>. ESP32 zostaje wpięte w płytkę.</li>
+    </ol>
+    <div class="ramka info"><span class="tytul">Dlaczego bez zasilania?</span>Przy wpinaniu łatwo na chwilę trafić w złą nóżkę. Bez prądu nic się wtedy nie stanie.</div>
+  </section>
+
+  <section class="krok" id="nozki">
+    <h2><span class="nr">3</span>Znajdź nóżki</h2>
+    <p>Obok każdej nóżki ESP32 jest napis. Potrzebujecie ośmiu nóżek:</p>
+    <ul>
+      <li>po jednej stronie płytki: <b>3V3</b>, <b>GND</b>, <b data-k="piny.sda">6</b> i <b data-k="piny.scl">7</b> – dla czujników,</li>
+      <li>po drugiej stronie: <b data-k="piny.silniki">18, 19, 20, 21</b> – dla silników. Te cztery nóżki stoją jedna obok drugiej, po kolei.</li>
+    </ul>
+    <p>Przewód wpinasz w wolny otwór <strong>w tej samej kolumnie</strong> co nóżka. Pięć otworów w kolumnie łączy metalowy pasek w środku płytki, więc przewód dotyka nóżki przez ten pasek.</p>
+    <div class="ramka uwaga"><span class="tytul">Trzy pułapki</span>
+      <ol>
+        <li><b>5V</b> jest tuż obok <b>GND</b>. Czerwony przewód idzie do <b>3V3</b>, nie do 5V.</li>
+        <li><b>9</b> jest tuż obok <b>18</b>. Nóżka 9 to przycisk BOOT, czyli nasz STOP. M1 idzie do 18, nie do 9.</li>
+        <li>Wasza płytka może leżeć odwrotnie niż na rysunku. Liczą się <strong>napisy przy nóżkach</strong>, nie rysunek.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="krok" id="czujniki">
+    <h2><span class="nr">4</span>Wepnij czujniki – 4 przewody</h2>
+    <ol>
+      <li><span data-k="przewodyI2C.GND" data-kolor>czarny</span> → <b>GND</b>. Zawsze zaczynamy od masy.</li>
+      <li><span data-k="przewodyI2C.3V3" data-kolor>czerwony</span> → <b>3V3</b>.</li>
+      <li><span data-k="przewodyI2C.SDA" data-kolor>niebieski</span> (SDA, dane) → <b data-k="piny.sda">6</b>.</li>
+      <li><span data-k="przewodyI2C.SCL" data-kolor>żółty</span> (SCL, zegar) → <b data-k="piny.scl">7</b>.</li>
+    </ol>
+    <p>To te same połączenia co na zajęciach 2. Więcej o nich jest w rozdziale <a href="../zajecia-2/06-podlaczenie.html">Podłączenie do platformy</a>.</p>
+  </section>
+
+  <section class="krok" id="silniki">
+    <h2><span class="nr">5</span>Wepnij sygnały silników – 4 przewody</h2>
+    <p>Każdy ESC ma cienki przewód sygnałowy. Nim dostaje od ESP32 polecenie, jak szybko kręcić silnikiem. Silniki macie podpisane mazakiem: M1, M2, M3, M4.</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Silnik</th><th>Gdzie na dronie</th><th>Nóżka ESP32</th></tr></thead>
+      <tbody>
+        <tr><td><b>M1</b></td><td>przód, lewy</td><td><b data-k="piny.silniki.0">18</b></td></tr>
+        <tr><td><b>M2</b></td><td>przód, prawy</td><td><b data-k="piny.silniki.1">19</b></td></tr>
+        <tr><td><b>M3</b></td><td>tył, prawy</td><td><b data-k="piny.silniki.2">20</b></td></tr>
+        <tr><td><b>M4</b></td><td>tył, lewy</td><td><b data-k="piny.silniki.3">21</b></td></tr>
+      </tbody>
+    </table></div>
+    <ol>
+      <li>Znajdź ESC przy silniku <b>M1</b> i jego cienki przewód sygnałowy.</li>
+      <li><strong>Prześledź go palcami</strong> wzdłuż kabla aż do samego końca. Nie zgaduj po kolorze.</li>
+      <li>Wepnij go w kolumnę nóżki <b data-k="piny.silniki.0">18</b>.</li>
+      <li>Tak samo zrób z M2 → <b data-k="piny.silniki.1">19</b>, M3 → <b data-k="piny.silniki.2">20</b> i M4 → <b data-k="piny.silniki.3">21</b>.</li>
+    </ol>
+    <div class="ramka wskazowka"><span class="tytul">Pomyłka to nie katastrofa</span>Jeśli pomylicie kolejność, nic się nie zepsuje. W rozdziale 6 test kolejności pokaże, który silnik naprawdę się kręci, i wtedy przepniecie przewód.</div>
+  </section>
+
+  <section class="krok" id="kabel">
+    <h2><span class="nr">6</span>Ułóż kabel</h2>
+    <p>Kabel ma około 50 cm. Ułóż go luźno: nie może ciągnąć drona ani dotykać śmigieł. Nie rozplątujcie wiązki – przewody sygnałowe mają leżeć razem z czarnym przewodem masy.</p>
+  </section>
+
+  <section class="krok" id="lista" data-odhacz="Wszystko sprawdzone">
+    <h2><span class="nr">7</span>Lista kontrolna</h2>
+    <p>Sprawdza osoba, która <strong>nie</strong> wpinała przewodów. Każdy przewód sprawdźcie palcem: od otworu w płytce do napisu przy nóżce.</p>
+    <ul class="lista-kontrolna" id="lista-podlaczenie">
+      <li>USB było odłączone przez cały czas wpinania.</li>
+      <li>Czarny przewód jest w kolumnie <b>GND</b>, czerwony w kolumnie <b>3V3</b> (nie 5V).</li>
+      <li><span data-k="przewodyI2C.SDA">Niebieski</span> (SDA) jest w kolumnie nóżki <b data-k="piny.sda">6</b>, <span data-k="przewodyI2C.SCL">żółty</span> (SCL) w kolumnie nóżki <b data-k="piny.scl">7</b>.</li>
+      <li>M1 → <b data-k="piny.silniki.0">18</b> (nie 9!), M2 → <b data-k="piny.silniki.1">19</b>, M3 → <b data-k="piny.silniki.2">20</b>, M4 → <b data-k="piny.silniki.3">21</b>. Każdy przewód prześledzony od ESC.</li>
+      <li>Żaden przewód nie jest przesunięty o jeden otwór.</li>
+      <li>Żaden przewód zasilania silników nie trafił na płytkę stykową.</li>
+      <li>Śmigła są zdjęte, kabel leży luźno.</li>
+    </ul>
+  </section>
+
+  <section class="krok kontrolny" id="prowadzacy">
+    <h2>Zawołaj prowadzącego, zanim podłączysz USB</h2>
+    <p>Prowadzący sprawdzi połączenia. Dopiero gdy powie „OK”, podłączcie USB do komputera.</p>
+    <p>Zasilania silników jeszcze nie włączamy. Prowadzący włączy je przy silnikach (rozdział 5), gdy w ESP32 będzie już program, który każe silnikom stać.</p>
+  </section>
+
+  <section class="krok" id="test" data-odhacz="Widzę 0x29 i 0x68">
+    <h2><span class="nr">8</span>Szybki test czujników</h2>
+    <p>Wgrajcie skaner I2C z zajęć 2 i otwórzcie Serial Monitor (115200). Skaner co 5 sekund „puka” pod wszystkie adresy i wypisuje, kto odpowiedział.</p>
+    <div data-szkic="uczen/L02_skaner_i2c"></div>
+    <p>Tak ma wyglądać wynik – dwa adresy:</p>
+    <div class="przyklad-wyjscia">Skanuję adresy 1..126 ...<br>&nbsp;&nbsp;Znalazłem 0x29&nbsp;&nbsp;-&gt;&nbsp;&nbsp;laser VL53L0X (odległość)<br>&nbsp;&nbsp;Znalazłem 0x68&nbsp;&nbsp;-&gt;&nbsp;&nbsp;nieznane urządzenie</div>
+    <p>„Nieznane urządzenie” przy 0x68 to nie błąd. To MPU6050 – skaner po prostu nie zna jego nazwy.</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Co widzisz</th><th>Co sprawdzić</th></tr></thead>
+      <tbody>
+        <tr><td>0x29 i 0x68</td><td>Wszystko dobrze. Przejdźcie do <a href="02-wysokosc.html">rozdziału 2</a>.</td></tr>
+        <tr><td>Tylko „Skanuję…”, żadnego adresu</td><td>Przewody GND i 3V3. Potem: czy niebieski i żółty nie są zamienione?</td></tr>
+        <tr><td>Tylko 0x68</td><td>Laser nie odpowiada. Zawołaj prowadzącego – sprawdzi przewody na dronie.</td></tr>
+        <tr><td>Tylko 0x29</td><td>MPU6050 nie odpowiada. Zawołaj prowadzącego.</td></tr>
+        <tr><td>Serial Monitor jest pusty</td><td>Kabel w złączu <b>USB</b> (nie UART) i prędkość 115200.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/szkice.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

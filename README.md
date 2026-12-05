@@ -75,7 +75,7 @@ Te wartości pochodzą z planu kursu i **nie zostały sprawdzone na sprzęcie** 
 - mocowanie czujników: puste – uzupełnij `mocowanieCzujnikow`
 - pinout płytki w `config.js` (`pinout`) – używany tylko w rysunkach, sprawdź z nadrukiem na płytce
 
-Na stronach są też ramki „Do uzupełnienia przez prowadzącego”: kolory sygnałów PWM i wpięcie masy (zajęcia 3), zasady zawodów (zajęcia 5).
+Na stronach jest też ramka „Do uzupełnienia przez prowadzącego”: zasady zawodów (zajęcia 5).
 
 
 ## Instalacja Arduino IDE i rdzenia esp32 (Windows 11)

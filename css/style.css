@@ -529,6 +529,7 @@ figure.zdjecie figcaption { font-size: .9rem; color: var(--tekst-2); margin-top:
 
 .klikalne { cursor: pointer; }
 .klikalne:hover { filter: brightness(1.08); }
+.rysunek g.klikalne:focus:not(:focus-visible) { outline: none; }   /* ramka fokusu tylko przy klawiaturze */
 .rysunek :focus-visible, .przycisk:focus-visible, button:focus-visible, a:focus-visible {
   outline: 3px solid var(--pomarancz);
   outline-offset: 2px;
