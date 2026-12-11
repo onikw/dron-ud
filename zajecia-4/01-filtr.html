@@ -11,6 +11,21 @@
   <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 4 › Rozdział 1</div>
 <h1>Filtrowanie pomiarów</h1>
   <p class="wstep">Dziś dron nauczy się sam trzymać wysokość. Najpierw musimy uspokoić pomiar: czujnik odległości trochę „skacze”, nawet gdy nic się nie rusza.</p>
+
+  <div class="ramka uwaga"><span class="tytul">Nie skończyliście zajęć 3? Zacznijcie od nich</span>
+    <p>Bez tych rozdziałów dron dziś nie poleci. Zróbcie je najpierw, spokojnie:</p>
+    <ul>
+      <li><a href="../zajecia-3/01-podlaczenie.html">Rozdział 1 – podłączenie czujników i silników</a></li>
+      <li><a href="../zajecia-3/02-wysokosc.html">Rozdział 2 – pomiar wysokości</a> (laser musi mierzyć)</li>
+      <li><a href="../zajecia-3/05-jeden-silnik.html">Rozdział 5 – jeden silnik</a> (ESC muszą działać)</li>
+      <li><a href="../zajecia-3/06-cztery-silniki.html">Rozdział 6 – cztery silniki</a> (kolejność i kierunki)</li>
+    </ul>
+    <p>Rozdziały 3 (akcelerometr), 4 (PWM) i 7 (wyzwania) możecie na razie pominąć. Dziś akcelerometr nie jest potrzebny.</p>
+  </div>
+
+  <div class="ramka info"><span class="tytul">Co się zmieniło w dronie</span>
+    <p>Kulka, na której dron siedzi na prowadnicy, jest teraz <strong>sklejona</strong>. Dron nie może się przechylać ani obracać – jeździ tylko <strong>w górę i w dół</strong>. Dzięki temu cała dzisiejsza praca to jedno zadanie: utrzymać wysokość z pomiaru lasera. Cztery silniki dostają zawsze tę samą moc.</p>
+  </div>
 <pre class="bez-dymkow"><code>  czujnik --&gt; filtr --&gt; regulator --&gt; silniki --&gt; dron
      ^                                              |
      +----------------------------------------------+</code></pre>

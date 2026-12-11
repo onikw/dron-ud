@@ -25,7 +25,8 @@ prowadzacy.html           dla prowadzącego (bez linku w menu)
 css/style.css             wygląd, telefon, druk
 js/config.js              << WSZYSTKIE WARTOŚCI SPRZĘTOWE STRONY >>
 js/app.js                 menu, postęp, karty, kod, dymki słowniczka
-js/rysunki.js             interaktywne rysunki SVG
+js/rysunki.js             interaktywne rysunki SVG (też wygląd symulatora)
+js/symulator.js           symulator drona na prowadnicy – regulator i komendy jak w L09
 js/quizy.js               pytania „Sprawdź się” (+ odpowiedzi na stronie prowadzącego)
 js/slowniczek.js          hasła słowniczka
 js/szkice.js              GENEROWANY – kod szkiców ucznia dla strony
@@ -50,7 +51,7 @@ img/                      logo-ud.png
 | 4 | `L09_trzymaj_wysokosc` | moc zawisu + PID, komendy, anti-windup |
 | 5 (19.12) | `L10_misja` | maszyna stanów, tablica kroków, start „s” |
 
-Każdy szkic jest samodzielny (tylko `Wire` i biblioteka czujnika). Czujnik odległości to **VL53L0X** (biblioteka Pololu „VL53L0X”). Do rozpoznania modelu służy `narzedzia/rozpoznaj_laser/`. Do sprawdzenia całego drona służy `narzedzia/test_drona/` (skan I2C, pomiary VL53L0X i MPU6050 na żywo, po `u` i `t` silniki po kolei 0 → 40% → 0, komenda `m` trzyma stałą moc; pierwszy raz bez śmigieł). I2C: `Wire.setClock(100000)` i `Wire.setTimeOut(50)` (kabel ok. 1 m). Szkice z silnikami: najpierw wyjścia ESC na 0, start rozbrojony, `u` uzbraja, `x`/spacja i BOOT (GPIO9) to STOP, `MAX_MOC` 40%, zawsze rampa. L09 i L10: STOP przy braku pomiaru > 200 ms, wysokości > `WYSOKOSC_MAX` i po `CZAS_MAX`, z wypisaniem powodu. Tryb ESC wybiera jeden `#define`: `TRYB_ESC_RC` (domyślny – nasze mini ESC 1S 10A to regulatory RC: impuls 1000–2000 µs, 50 Hz) albo `TRYB_MOSFET` (moduły MOSFET bez procesora, LEDC 20 kHz, 10 bitów). W `TRYB_MOSFET` regulatory RC kręcą tylko przy 100%. Szkice od pierwszej chwili wysyłają „stop” (1000 µs) i pozwalają uzbroić dopiero po `CZAS_STARTU_ESC_MS` (3 s) „stopu” – ESC mają ochronę startu. Zakres impulsu: `IMPULS_ZERO_US` / `IMPULS_MAX_US`. Zasilanie ESC: 3,5–6 V, najlepiej ok. 4,0–4,2 V (szczegóły i diagnoza na `prowadzacy.html`).
+Każdy szkic jest samodzielny (tylko `Wire` i biblioteka czujnika). Czujnik odległości to **VL53L0X** (biblioteka Pololu „VL53L0X”). Do rozpoznania modelu służy `narzedzia/rozpoznaj_laser/`. Do sprawdzenia całego drona służy `narzedzia/test_drona/` (skan I2C, pomiary VL53L0X i MPU6050 na żywo, po `u` i `t` silniki po kolei 0 → 40% → 0, komenda `m` trzyma stałą moc; pierwszy raz bez śmigieł). I2C: `Wire.setClock(100000)` i `Wire.setTimeOut(50)` (kabel ok. 1 m). Szkice z silnikami: najpierw wyjścia ESC na 0, start rozbrojony, `u` uzbraja, `x`/spacja i BOOT (GPIO9) to STOP, `MAX_MOC` 40% (L09: 85%, bo dron unosi się dopiero przy ok. 60%), zawsze rampa. L09 i L10: STOP przy braku pomiaru > 200 ms, wysokości > `WYSOKOSC_MAX` i po `CZAS_MAX`, z wypisaniem powodu. Tryb ESC wybiera jeden `#define`: `TRYB_ESC_RC` (domyślny – nasze mini ESC 1S 10A to regulatory RC: impuls 1000–2000 µs, 50 Hz) albo `TRYB_MOSFET` (moduły MOSFET bez procesora, LEDC 20 kHz, 10 bitów). W `TRYB_MOSFET` regulatory RC kręcą tylko przy 100%. Szkice od pierwszej chwili wysyłają „stop” (1000 µs) i pozwalają uzbroić dopiero po `CZAS_STARTU_ESC_MS` (3 s) „stopu” – ESC mają ochronę startu. Zakres impulsu: `IMPULS_ZERO_US` / `IMPULS_MAX_US`. Zasilanie ESC: 3,5–6 V, najlepiej ok. 4,0–4,2 V (szczegóły i diagnoza na `prowadzacy.html`).
 
 ## Jak zmienić piny i układ silników
 

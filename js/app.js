@@ -33,7 +33,8 @@
     { nr: 4, tytul: "Zajęcia 4: Dron trzyma wysokość", data: "12.12", strony: [
       { id: "z4-01", plik: "zajecia-4/01-filtr.html", tytul: "Filtrowanie pomiarów" },
       { id: "z4-02", plik: "zajecia-4/02-regulator-p.html", tytul: "Regulator P" },
-      { id: "z4-03", plik: "zajecia-4/03-pi-pid.html", tytul: "PI, PID i strojenie" }
+      { id: "z4-03", plik: "zajecia-4/03-pi-pid.html", tytul: "PI, PID i strojenie" },
+      { id: "z4-04", plik: "zajecia-4/04-laboratorium.html", tytul: "Laboratorium dla ambitnych", dodatkowa: true }
     ] },
     { nr: 5, tytul: "Zajęcia 5: Misja i zawody", data: "19.12", strony: [
       { id: "z5-01", plik: "zajecia-5/01-misja.html", tytul: "Misja" },

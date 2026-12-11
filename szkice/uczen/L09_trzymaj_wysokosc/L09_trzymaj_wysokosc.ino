@@ -12,6 +12,7 @@
  *
  *  CO MUSI BYĆ PODŁĄCZONE
  *   - Dron na prowadnicy, zasilanie z kabla, USB.
+ *   - Kulka (przegub) jest sklejona: dron jeździ tylko w górę i w dół.
  *   - Silniki M1..M4 (piny 18..21), laser patrzy w dół (SDA 6, SCL 7).
  *
  *  JAK TO DZIAŁA
@@ -40,12 +41,14 @@
  *   - Automatyczny STOP: brak pomiaru > 200 ms, wysokość > WYSOKOSC_MAX,
  *     lot dłuższy niż CZAS_MAX. Powód pojawia się w Serial Monitorze.
  *   - "h 0" = lądowanie: silniki płynnie zwalniają do zera.
+ *   - MAX_MOC to 85%, bo dron unosi się dopiero przy ok. 60%.
+ *     Wysokości pilnuje WYSOKOSC_MAX i koniec prowadnicy.
  *
  *  KOMENDY (Serial Monitor, 115200, „Nowa linia”)
  *   u – uzbrój        x – STOP         ? – pokaż nastawy
  *   h 300  – zadana wysokość w mm
  *   p 0.05 – Kp     i 0.002 – Ki     d 0.5 – Kd
- *   z 35   – moc zawisu w %
+ *   z 55   – moc zawisu w %
  *
  *  ZADANIA (szukaj w kodzie napisu ZADANIE)
  *   1. Ki = 0, Kd = 0. Zacznij od Kp = 0.02 i zwiększaj.
@@ -72,7 +75,8 @@ const int PINY_SILNIKOW[4] = {18, 19, 20, 21};   // M1, M2, M3, M4
 const int PIN_STOP = 9;          // przycisk BOOT = STOP awaryjny
 const int PIN_SDA = 6;
 const int PIN_SCL = 7;
-const float MAX_MOC = 40;        // [%] tej mocy program nigdy nie przekroczy
+const float MAX_MOC = 85;        // [%] tej mocy program nigdy nie przekroczy
+                                 // (dron unosi się dopiero przy ok. 60%)
 const float RAMPA = 100;         // [% na sekundę] w locie trzeba szybciej
 
 const int PWM_HZ = 20000;        // TRYB_MOSFET: częstotliwość PWM
@@ -92,7 +96,7 @@ const float SUMA_MAX = 10000;            // limit sumy błędów (anti-windup)
 
 // Nastawy na start (zmieniasz je komendami)
 float zadana_mm = 300;
-float moc_zawisu = 35;           // [%] moc, przy której dron prawie wisi
+float moc_zawisu = 50;           // [%] moc, przy której dron prawie wisi (znajdź swoją!)
 // ZADANIE 1: gdy znajdziesz dobre Kp (komenda p), wpisz je tu,
 // żeby po restarcie nie szukać od nowa.
 float Kp = 0.02;
@@ -252,7 +256,7 @@ unsigned long czas_pomiaru = 0;          // kiedy był ostatni dobry pomiar
 
 bool laserStart() {
   Wire.begin(PIN_SDA, PIN_SCL);
-  Wire.setClock(100000);   // 100 kHz: kabel I2C ma ok. 1 m, więc wolniej i pewniej
+  Wire.setClock(100000);   // 100 kHz: kabel I2C ma ok. 50 cm, więc wolniej i pewniej
   Wire.setTimeOut(50);     // nie czekaj w nieskończoność, gdy czujnik milczy
   laser.setTimeout(500);
   if (!laser.init()) return false;

@@ -527,6 +527,37 @@ figure.zdjecie figcaption { font-size: .9rem; color: var(--tekst-2); margin-top:
 .przycisk.aktywny { background: var(--granat); color: var(--krem); }
 .grupa-przyciskow { display: flex; flex-wrap: wrap; gap: 8px; }
 
+/* ---------- symulator drona (R.symulator) ---------- */
+.sym-gora { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: start; }
+.sym.waski .sym-gora { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; }
+.rysunek svg.sym-prowadnica { width: 100%; }
+.sym-legenda { display: flex; flex-wrap: wrap; gap: 2px 14px; font-family: var(--mono); font-size: .82rem; margin-bottom: 2px; }
+.sym-legenda i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+.sym-stan { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 8px; font-size: .95rem; }
+.sym-stan .lampka { font-weight: 800; }
+.sym-stan .lampka.tak { color: var(--zielony); }
+.sym-stan .lampka.nie { color: var(--czerwony); }
+.rysunek pre.sym-log {
+  background: var(--granat); color: #E8EAF0; font-family: var(--mono); font-size: .85rem; line-height: 1.45;
+  height: 9.5em; overflow-y: auto; margin: 10px 0 8px; padding: 8px 10px; border-radius: 8px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.sym-wpisz { display: flex; gap: 8px; margin-bottom: 8px; }
+.sym-wpisz input {
+  flex: 1; min-width: 0; font: inherit; font-family: var(--mono);
+  padding: 8px 10px; border: 1.5px solid var(--linia); border-radius: 9px; background: var(--bialy);
+}
+.przycisk.stop { background: var(--czerwony); }
+.przycisk.stop:hover { background: #9E2B21; }
+.sym-opcje {
+  display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linia); font-size: .95rem;
+}
+.sym-opcje label { display: inline-flex; gap: 6px; align-items: center; }
+.sym-opcje input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--niebieski); }
+.sym-opcje .przycisk { padding: 6px 12px; }
+.rysunek .sym .wynik { font-size: 1rem; font-weight: 600; }
+
 .klikalne { cursor: pointer; }
 .klikalne:hover { filter: brightness(1.08); }
 .rysunek g.klikalne:focus:not(:focus-visible) { outline: none; }   /* ramka fokusu tylko przy klawiaturze */

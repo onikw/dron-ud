@@ -10,7 +10,7 @@
 <main class="tresc">
   <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 4 › Rozdział 2</div>
 <h1>Regulator P</h1>
-  <p class="wstep">Regulator to część programu, która sama ustawia moc silników tak, żeby dron był na zadanej wysokości. Zaczynamy od najprostszej wersji: P.</p>
+  <p class="wstep">Regulator to część programu, która sama ustawia moc silników tak, żeby dron był na zadanej wysokości. Zaczynamy od najprostszej wersji: P. Najpierw w symulatorze, potem na prawdziwym dronie.</p>
 
   <section class="krok" id="jak" data-odhacz="Rozumiem">
     <h2><span class="nr">1</span>Jak działa regulator P</h2>
@@ -23,6 +23,7 @@ moc = moc_zawisu + Kp · błąd</code></pre>
       <li><code>moc_zawisu</code> – moc, przy której dron prawie wisi. Punkt startowy.</li>
       <li><code>Kp</code> – jak mocno reagujemy na błąd. Mało – dron dochodzi powoli. Dużo – buja się w górę i w dół.</li>
     </ul>
+    <p><strong>Przykład:</strong> zadana 300 mm, dron jest na 250 mm. Błąd = 300 − 250 = 50 mm. Przy <code>Kp = 0.04</code> regulator dodaje 0,04 × 50 = 2% mocy. Gdy dron dojdzie do 300 mm, błąd = 0 i zostaje sama moc zawisu.</p>
 <pre class="bez-dymkow"><code> zadana ---&gt; (+) --błąd--&gt; [ regulator ] --moc--&gt; [silniki] --&gt; dron
               ^ (−)                                              |
               +------------------ [czujnik] &lt;---wysokość---------+</code></pre>
@@ -30,21 +31,46 @@ moc = moc_zawisu + Kp · błąd</code></pre>
     <div data-quiz="regulatorP"></div>
   </section>
 
+  <section class="krok" id="symulator" data-odhacz="Zrobione">
+    <h2><span class="nr">2</span>Najpierw w symulatorze</h2>
+    <p>To wirtualny dron na prowadnicy. W środku działa ten sam program co na prawdziwym dronie (L09): te same komendy, ten sam wzór, te same zabezpieczenia. Nie wiadomo tylko, przy jakiej mocy ten dron wisi – to musisz odkryć.</p>
+    <div data-rysunek="symulator" data-tryb="p"></div>
+    <p>Komendy wpisujesz w pole pod czarnym okienkiem i naciskasz <kbd>Enter</kbd>. Częste komendy są też na przyciskach. Na wykresie są te same linie co w Serial Plotterze.</p>
+    <ol>
+      <li><strong>Znajdź moc zawisu.</strong> Wpisz <code>p 0</code> (regulator nic nie robi) i <code>u</code>. Potem zwiększaj moc co 2%: <code>z 54</code>, <code>z 56</code>, <code>z 58</code>… Po każdej zmianie poczekaj 2 sekundy. Gdy dron ruszy w górę – od razu <code>x</code>. Zapisz tę moc.</li>
+      <li>Co się stanie, gdy nie zdążysz z <code>x</code>? Sprawdź! Przeczytaj w czarnym okienku, dlaczego dron się zatrzymał.</li>
+      <li><strong>Włącz regulator.</strong> Ustaw <code>z</code> o 2 mniej niż moc, przy której dron ruszył. Potem <code>p 0.02</code>, <code>h 300</code> i <code>u</code>. Gdzie zatrzymał się dron – dokładnie na 300 mm?</li>
+      <li><strong>Szukaj Kp.</strong> Zmieniaj Kp w locie: <code>p 0.03</code>, <code>p 0.05</code>, <code>p 0.08</code>, <code>p 0.12</code>. Przy którym Kp dron zaczyna się bujać? Zapisz to Kp.</li>
+      <li>Wybierz Kp trochę mniejsze niż to, przy którym zaczęło się bujanie. Klikaj <code>h 200</code> i <code>h 400</code>. Pod wykresem symulator mierzy, jak szybko dron dochodzi do nowej wysokości.</li>
+    </ol>
+    <div class="ramka wskazowka"><span class="tytul">Symulator to nie dron</span>
+      <p>Prawdziwy dron ma inną moc zawisu, inne tarcie i inny kabel. Liczby z symulatora to dobry punkt startowy, a nie gotowa odpowiedź. Zapisz je – za chwilę porównasz je z prawdziwym dronem.</p>
+    </div>
+  </section>
+
   <section class="krok" id="bezpieczenstwo" data-odhacz="Rozumiem">
-    <h2><span class="nr">2</span>Zabezpieczenia i komendy</h2>
+    <h2><span class="nr">3</span>Zabezpieczenia i komendy</h2>
+    <div class="ramka uwaga"><span class="tytul">Dziś silniki mają dużo mocy</span>
+      <p>Dron unosi się dopiero przy ok. 60% mocy, więc L09 pozwala na <strong>85%</strong> (<code>MAX_MOC</code>). Na zajęciach 3 było tylko 40%. Dlatego:</p>
+      <ul>
+        <li>ręce z dala od śmigieł, dopóki dioda jest zielona,</li>
+        <li>jedna osoba pisze komendy, druga trzyma palec nad klawiszem <kbd>x</kbd> (albo nad przyciskiem BOOT),</li>
+        <li>nic nie kładziemy na drona i nie dotykamy kabla, gdy silniki się kręcą.</li>
+      </ul>
+    </div>
     <p>Dron sam się zatrzyma i wypisze powód, gdy:</p>
     <ul>
       <li>czujnik nie da pomiaru przez <strong>200 ms</strong>,</li>
-      <li>dron będzie wyżej niż <code>WYSOKOSC_MAX</code>,</li>
-      <li>lot potrwa dłużej niż <code>CZAS_MAX</code>.</li>
+      <li>dron będzie wyżej niż <code>WYSOKOSC_MAX</code> (<strong>800 mm</strong>),</li>
+      <li>lot potrwa dłużej niż <code>CZAS_MAX</code> (<strong>60 s</strong>).</li>
     </ul>
     <div class="tabela-kontener"><table>
       <thead><tr><th>Komenda</th><th>Co robi</th></tr></thead>
       <tbody>
         <tr><td><code>u</code></td><td>uzbrój (tylko gdy czujnik mierzy)</td></tr>
         <tr><td><code>h 300</code></td><td>wysokość zadana 300 mm; <code>h 0</code> – lądowanie</td></tr>
-        <tr><td><code>z 35</code></td><td>moc zawisu w %</td></tr>
-        <tr><td><code>p 0.05</code></td><td>Kp</td></tr>
+        <tr><td><code>z 55</code></td><td>moc zawisu w %</td></tr>
+        <tr><td><code>p 0.05</code></td><td>Kp (ułamki piszemy z kropką, nie z przecinkiem)</td></tr>
         <tr><td><code>?</code></td><td>pokaż nastawy</td></tr>
         <tr><td><code>x</code> albo spacja</td><td>STOP</td></tr>
       </tbody>
@@ -52,40 +78,142 @@ moc = moc_zawisu + Kp · błąd</code></pre>
   </section>
 
   <section class="krok" id="kod">
-    <h2><span class="nr">3</span>Wgraj program</h2>
+    <h2><span class="nr">4</span>Wgraj program</h2>
     <div data-szkic="uczen/L09_trzymaj_wysokosc"></div>
-    <p>Na Plotterze: <code>zadana</code>, <code>wysokosc</code> i <code>moc_x10</code> (moc razy 10, żeby było ją widać obok milimetrów).</p>
+    <p>Na Plotterze: <code>zadana</code>, <code>wysokosc</code> i <code>moc_x10</code> (moc razy 10, żeby było ją widać obok milimetrów) – tak jak w symulatorze.</p>
   </section>
 
   <section class="krok kontrolny" id="przed">
     <h2>Zawołaj prowadzącego, zanim uzbroisz silniki</h2>
-    <p>Prowadzący sprawdzi drona na prowadnicy i powie, od jakiej mocy zawisu zacząć.</p>
+    <p>Prowadzący sprawdzi drona na prowadnicy, kabel i zasilanie. Dopiero wtedy wpisujecie <code>u</code>.</p>
   </section>
 
   <section class="krok" id="zawis">
-    <h2><span class="nr">4</span>Znajdź moc zawisu</h2>
+    <h2><span class="nr">5</span>Znajdź moc zawisu prawdziwego drona</h2>
     <ol>
       <li>Wpisz <code>p 0</code> (regulator wyłączony) i <code>u</code>.</li>
-      <li>Zwiększaj moc zawisu małymi krokami: <code>z 25</code>, <code>z 28</code>, <code>z 30</code>…</li>
-      <li>Gdy dron prawie się unosi – to twoja moc zawisu. Zapisz ją. Potem <code>x</code>.</li>
+      <li>Zwiększaj moc zawisu co 2%: <code>z 45</code>, <code>z 47</code>, <code>z 49</code>… Po każdej zmianie poczekaj 2 sekundy.</li>
+      <li>Gdy dron ruszy w górę – <strong>od razu <code>x</code></strong>. Zapisz tę moc.</li>
     </ol>
+    <div class="ramka uwaga"><span class="tytul">Dlaczego tak ostrożnie?</span>
+      <p>Przy <code>p 0</code> regulator nic nie robi. Gdy moc jest za duża, dron jedzie w górę aż do 800 mm. Tam program robi STOP i dron zjeżdża po prowadnicy na podstawę. To samo widzieliście w symulatorze.</p>
+    </div>
+    <p>Porównaj: przy jakiej mocy ruszył dron w symulatorze, a przy jakiej prawdziwy?</p>
   </section>
 
   <section class="krok" id="kp">
-    <h2><span class="nr">5</span>Dobierz Kp</h2>
+    <h2><span class="nr">6</span>Dobierz Kp</h2>
     <ol>
-      <li>Ustaw znalezioną moc zawisu (<code>z</code>) i <code>h 300</code>.</li>
+      <li>Ustaw <code>z</code> o 2 mniej niż moc, przy której dron ruszył, i <code>h 300</code>.</li>
       <li>Zacznij od <code>p 0.02</code>, uzbrój i obserwuj wykres.</li>
-      <li>Zwiększaj Kp: 0.03, 0.05, 0.08… Kiedy dron zaczyna się bujać? Wybierz trochę mniejsze Kp.</li>
-      <li>Wpisz je w kodzie w <code>Kp</code>, żeby po restarcie nie szukać od nowa.</li>
+      <li>Zwiększaj Kp: 0.03, 0.05, 0.08… Kiedy dron zaczyna się bujać? Od razu wróć do mniejszego Kp.</li>
+      <li>Wpisz dobre Kp i moc zawisu w kodzie (<code>Kp</code> i <code>moc_zawisu</code> na górze szkicu), żeby po restarcie nie szukać od nowa.</li>
     </ol>
     <p>Zauważ: z samym P dron zwykle wisi <strong>trochę za nisko</strong>. To normalne – naprawimy to w <a href="03-pi-pid.html">następnym rozdziale</a>.</p>
   </section>
+
+  <section class="krok" id="krok-po-kroku" data-odhacz="Przeczytane">
+    <h2><span class="nr">7</span>Kod regulatora krok po kroku</h2>
+    <p>Tak wygląda serce programu L09. Kolejność: najpierw stałe, potem regulator, zabezpieczenia i <code>loop()</code>, który to wszystko woła.</p>
+
+    <div class="fragment">
+      <span class="etap">1. Stałe: limity i zabezpieczenia</span>
+      <div class="kod"><pre><code>const float MAX_MOC = 85;        // ①
+const int WYSOKOSC_MAX = 800;            // ②
+const unsigned long CZAS_MAX = 60000;    // ③
+const unsigned long BRAK_POMIARU_MS = 200;
+const int WYSOKOSC_ZIEMI = 60;           // ④
+
+float zadana_mm = 300;           // ⑤
+float moc_zawisu = 50;
+float Kp = 0.02;</code></pre></div>
+      <div class="co">
+        <p>① Najwięcej mocy, jaką program da silnikom. Dron unosi się przy ok. 60%, więc potrzebny jest zapas dla regulatora.</p>
+        <p>② Wyżej niż 800 mm = STOP. ③ 60 000 ms to 60 s – najdłuższy lot.</p>
+        <p>④ Gdy zadana wysokość jest niższa niż 60 mm (np. <code>h 0</code>), dron ląduje: silniki płynnie zwalniają.</p>
+        <p>⑤ Nastawy na start. Komendy <code>h</code>, <code>z</code> i <code>p</code> zmieniają te zmienne w trakcie działania programu.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">2. regulator() – wzór P</span>
+      <div class="kod"><pre><code>void regulator() {
+  if (!uzbrojony) return;                // ①
+  if (zadana_mm &lt; WYSOKOSC_ZIEMI) {      // ②
+    ustawWszystkie(0);
+    suma_bledow = 0;
+    pierwszy_krok = true;
+    return;
+  }
+  float blad = zadana_mm - wysokosc_mm;  // ③
+  // … (tu linijki dla członów I i D – w następnym rozdziale)
+  float moc = moc_zawisu + Kp * blad;    // ④
+  ustawWszystkie(moc);                   // ⑤
+}</code></pre></div>
+      <div class="co">
+        <p>① Rozbrojony? Nic nie liczymy. <code>return</code> znaczy „wyjdź z funkcji”.</p>
+        <p>② Lądowanie: moc 0 i czyścimy pamięć regulatora.</p>
+        <p>③ Błąd: o ile dron jest za nisko. Dodatni = za nisko, ujemny = za wysoko.</p>
+        <p>④ Wzór P – dokładnie ten z rozdziału 1.</p>
+        <p>⑤ Ta sama moc dla czterech silników. <code>ustawWszystkie</code> przycina ją do 0…<code>MAX_MOC</code>, a rampa zmienia moc płynnie.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">3. bezpieczenstwo() – automatyczny STOP</span>
+      <div class="kod"><pre><code>void bezpieczenstwo() {
+  if (!uzbrojony) return;
+  if (millis() - czas_pomiaru &gt; BRAK_POMIARU_MS)     // ①
+    stop("brak pomiaru z lasera dłużej niż 200 ms");
+  else if (wysokosc_mm &gt; WYSOKOSC_MAX)               // ②
+    stop("za wysoko (powyżej WYSOKOSC_MAX)");
+  else if (millis() - czas_uzbrojenia &gt; CZAS_MAX)    // ③
+    stop("minął CZAS_MAX lotu");
+}</code></pre></div>
+      <div class="co">
+        <p>① <code>czas_pomiaru</code> to chwila ostatniego dobrego pomiaru. Laser zamilkł (np. luźny przewód)? Bez pomiaru regulator jest ślepy, więc STOP.</p>
+        <p>② Za wysoko – STOP. ③ Lot za długi – STOP.</p>
+        <p>Napis w cudzysłowie to powód. <code>stop()</code> wypisuje go w Serial Monitorze, więc zawsze wiesz, co się stało.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">4. loop() – jeden pomiar = jeden krok regulatora</span>
+      <div class="kod"><pre><code>void loop() {
+  if (czytajKomende()) obsluzKomende();  // ①
+  sprawdzPrzycisk();
+
+  if (pomiarGotowy()) {                  // ②
+    int mm = laser.readRangeContinuousMillimeters();
+    if (dobryPomiar(mm)) {
+      wysokosc_mm = mm;
+      czas_pomiaru = millis();
+      regulator();                       // ③
+      Serial.print("zadana:");           // ④
+      // … (dalej wysokosc i moc_x10)
+    }
+  }
+
+  bezpieczenstwo();                      // ⑤
+  rampa();
+}</code></pre></div>
+      <div class="co">
+        <p>① Najpierw komendy z klawiatury i przycisk BOOT.</p>
+        <p>② Laser mierzy sam, co 33 ms. Program tylko pyta „masz już nowy pomiar?” i nie czeka.</p>
+        <p>③ Nowy pomiar = nowa moc. Tak działa sprzężenie zwrotne.</p>
+        <p>④ Trzy liczby dla Serial Plottera.</p>
+        <p>⑤ Na końcu każdego obiegu: zabezpieczenia i rampa. <code>loop()</code> kręci się tysiące razy na sekundę, a <strong>nigdzie nie ma <code>delay()</code></strong>. Regulator musi pracować bez przerwy – gdyby program „zasnął” na sekundę, dron spadłby albo odleciał.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="dla-chetnych"><div><strong>Skończyliście?</strong> Przejdźcie do <a href="03-pi-pid.html">PI i PID</a>. Po nich czeka <a href="04-laboratorium.html">laboratorium dla ambitnych</a>.</div></div>
 </main>
 <script src="../js/config.js"></script>
 <script src="../js/slowniczek.js"></script>
 <script src="../js/quizy.js"></script>
 <script src="../js/szkice.js"></script>
+<script src="../js/symulator.js"></script>
 <script src="../js/rysunki.js"></script>
 <script src="../js/app.js"></script>
 </body>

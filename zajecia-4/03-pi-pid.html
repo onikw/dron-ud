@@ -23,36 +23,56 @@
         <tr><td><b>D</b> = Kd · zmiana błędu</td><td>„zbliżam się szybko? hamuję”</td><td>gasi bujanie</td></tr>
       </tbody>
     </table></div>
+    <p class="analogia"><strong>Analogia: jazda na rowerze pod górkę.</strong> P – im bardziej zwalniasz, tym mocniej naciskasz na pedały. I – jedziesz długo pod górkę i ciągle jest za wolno? Z czasem dokładasz siły na stałe. D – zjeżdżasz szybko w dół do celu? Hamujesz, zanim go miniesz.</p>
+    <p><strong>Dlaczego P zostawia dron za nisko?</strong> Gdy <code>moc_zawisu</code> jest trochę za mała, dron musi wisieć trochę za nisko. Tylko wtedy błąd jest dodatni i P dokłada brakującą moc. Człon I sumuje ten mały błąd i sam dokłada moc, aż błąd zniknie.</p>
     <p><strong>Anti-windup:</strong> suma błędów ma limit <code>SUMA_MAX</code>. Bez niego, gdy dron stoi na ziemi, suma rosłaby bez końca, a po starcie dron wystrzeliłby w górę.</p>
     <div data-quiz="pid"></div>
   </section>
 
+  <section class="krok" id="symulator" data-odhacz="Zrobione">
+    <h2><span class="nr">2</span>Najpierw w symulatorze</h2>
+    <p>Ten sam wirtualny dron co w poprzednim rozdziale – ma tę samą moc zawisu. Teraz wzór ma wszystkie trzy człony, więc działają też komendy <code>i</code> i <code>d</code>.</p>
+    <div data-rysunek="symulator" data-tryb="pid"></div>
+    <ol>
+      <li><strong>Problem.</strong> Ustaw <code>z</code> o 4 mniej niż moc zawisu z poprzedniego rozdziału, swoje Kp, <code>i 0</code>, <code>d 0</code>, <code>h 300</code>, <code>u</code>. Ile brakuje do 300 mm? Odczytaj pod wykresem.</li>
+      <li><strong>Człon I.</strong> W locie wpisz <code>i 0.0005</code>. Patrz na zieloną i niebieską linię. Co się dzieje po kilku sekundach? A na pomarańczowej linii mocy?</li>
+      <li><strong>Za dużo I.</strong> Wpisz <code>i 0.002</code>. Co robi dron? Wróć do <code>i 0.0005</code>.</li>
+      <li><strong>Człon D.</strong> Ustaw Kp, przy którym dron się bujał (np. <code>p 0.08</code>). Teraz <code>d 0.5</code>. Bujanie znika?</li>
+      <li><strong>Skok.</strong> Klikaj <code>h 200</code> i <code>h 400</code> – raz z <code>d 0</code>, raz z <code>d 0.5</code>. Porównaj przestrzał pod wykresem.</li>
+      <li><strong>Za dużo D.</strong> Wpisz <code>d 3</code>. Popatrz na linię mocy. Dlaczego tak skacze? (Podpowiedź: D patrzy na zmianę pomiaru, a pomiar trochę „szumi”).</li>
+    </ol>
+    <div class="ramka wskazowka"><span class="tytul">Zapisz swoje nastawy z symulatora</span>
+      <p>Kp, Ki i Kd, przy których dron wisi spokojnie i dochodzi szybko. Na prawdziwym dronie zaczniesz od nich – ale prawie na pewno trzeba je będzie poprawić.</p>
+    </div>
+  </section>
+
   <section class="krok" id="kod">
-    <h2><span class="nr">2</span>Ten sam program L09</h2>
-    <p>Pracujecie dalej na szkicu z poprzedniego rozdziału. Komendy <code>i 0.002</code> i <code>d 0.5</code> ustawiają Ki i Kd.</p>
+    <h2><span class="nr">3</span>Na dronie: ten sam program L09</h2>
+    <p>Pracujecie dalej na szkicu z poprzedniego rozdziału. W wersji dla ucznia wzór ma na razie tylko P – I i D dopiszecie sami (zadania 2 i 3). Komendy <code>i 0.0005</code> i <code>d 0.5</code> ustawiają Ki i Kd.</p>
     <div data-szkic="uczen/L09_trzymaj_wysokosc"></div>
   </section>
 
   <section class="krok" id="ki">
-    <h2><span class="nr">3</span>Dodaj Ki</h2>
+    <h2><span class="nr">4</span>Dodaj Ki</h2>
     <ol>
       <li>W funkcji <code>regulator()</code> dopisz do wzoru <code>+ Ki * suma_bledow</code> (ZADANIE 2). Wgraj.</li>
-      <li>Ustaw swoje Kp i moc zawisu, potem <code>i 0.002</code>.</li>
+      <li>Ustaw swoje Kp i moc zawisu, <code>h 300</code>, uzbrój. Potem <code>i 0.0005</code>.</li>
       <li>Patrz na różnicę między <code>zadana</code> a <code>wysokosc</code>. Co się dzieje po kilku sekundach?</li>
+      <li>Dron powoli buja się w górę i w dół? Ki jest za duże – zmniejsz je o połowę.</li>
     </ol>
   </section>
 
   <section class="krok" id="kd">
-    <h2><span class="nr">4</span>Dodaj Kd</h2>
+    <h2><span class="nr">5</span>Dodaj Kd</h2>
     <ol>
       <li>Dopisz do wzoru <code>+ Kd * zmiana_bledu</code> (ZADANIE 3). Wgraj.</li>
       <li>Ustaw <code>d 0.5</code>. Zmień zadaną wysokość z 200 na 400 (<code>h 200</code>, potem <code>h 400</code>).</li>
-      <li>Czy dron mniej „przestrzeliwuje” cel? Za duże Kd sprawi, że silniki będą drżeć.</li>
+      <li>Czy dron mniej „przestrzeliwuje” cel? Za duże Kd sprawi, że silniki będą drżeć i „warczeć”.</li>
     </ol>
   </section>
 
   <section class="krok" id="strojenie">
-    <h2><span class="nr">5</span>Strojenie</h2>
+    <h2><span class="nr">6</span>Strojenie</h2>
     <p>Kolejność, która zwykle działa:</p>
     <ol>
       <li><strong>Moc zawisu</strong> – tak, żeby dron prawie wisiał.</li>
@@ -65,12 +85,74 @@
  Kp za duże:           /\/\/\/\/\/  bujanie
  Kp + Ki + Kd:         /‾‾‾‾‾‾‾‾‾‾  szybko i dokładnie</code></pre>
     <p>Zapiszcie swoje nastawy w kodzie i w komentarzu na górze szkicu (ZADANIE 4): co robi Kp, Ki i Kd – własnymi słowami. Przydadzą się na zawodach.</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th></th><th>moc_zawisu</th><th>Kp</th><th>Ki</th><th>Kd</th></tr></thead>
+      <tbody>
+        <tr><td>symulator</td><td></td><td></td><td></td><td></td></tr>
+        <tr><td>prawdziwy dron</td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+    </table></div>
+    <p>Przepiszcie tabelkę do zeszytu. Czym różnią się liczby? Jak myślicie, dlaczego?</p>
   </section>
+
+  <section class="krok" id="krok-po-kroku" data-odhacz="Przeczytane">
+    <h2><span class="nr">7</span>Człony I i D w kodzie krok po kroku</h2>
+
+    <div class="fragment">
+      <span class="etap">1. Pamięć regulatora</span>
+      <div class="kod"><pre><code>float suma_bledow = 0;       // ①
+float poprzedni_blad = 0;    // ②
+bool pierwszy_krok = true;   // ③</code></pre></div>
+      <div class="co">
+        <p>① Suma wszystkich błędów od uzbrojenia – to „pamięć” członu I.</p>
+        <p>② Błąd z poprzedniego pomiaru. D porównuje z nim nowy błąd.</p>
+        <p>③ Przy pierwszym pomiarze nie ma jeszcze „poprzedniego”. Bez tej flagi D zobaczyłby ogromną zmianę i szarpnąłby silnikami.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">2. Suma, zmiana i pełny wzór</span>
+      <div class="kod"><pre><code>float blad = zadana_mm - wysokosc_mm;
+if (pierwszy_krok) {
+  poprzedni_blad = blad;                 // ①
+  pierwszy_krok = false;
+}
+suma_bledow = constrain(suma_bledow + blad, -SUMA_MAX, SUMA_MAX);  // ②
+float zmiana_bledu = blad - poprzedni_blad;                         // ③
+poprzedni_blad = blad;                                              // ④
+
+float moc = moc_zawisu + Kp * blad + Ki * suma_bledow + Kd * zmiana_bledu;  // ⑤</code></pre></div>
+      <div class="co">
+        <p>① Pierwszy pomiar: „poprzedni” = obecny, więc zmiana wynosi 0.</p>
+        <p>② Do sumy dodajemy nowy błąd – co 33 ms. <code>constrain</code> pilnuje limitu ±<code>SUMA_MAX</code>: to jest <strong>anti-windup</strong>.</p>
+        <p>③ Zmiana błędu od poprzedniego pomiaru. Dron szybko zbliża się do celu → błąd szybko maleje → zmiana jest ujemna → D odejmuje moc, czyli hamuje.</p>
+        <p>④ Zapamiętujemy błąd na następny raz.</p>
+        <p>⑤ Pełny wzór PID – tak wygląda po zadaniach 2 i 3.</p>
+        <p><strong>Policz:</strong> dron wisi 20 mm za nisko przez 1 sekundę. To ok. 30 pomiarów, więc suma rośnie o 30 × 20 = 600. Przy <code>Ki = 0.0005</code> człon I dodaje 0,0005 × 600 = 0,3% mocy na sekundę. Mało? Po 5 sekundach to już 1,5%.</p>
+        <p><strong>Limit:</strong> suma nie przekroczy <code>SUMA_MAX</code> = 10 000. Przy <code>Ki = 0.0005</code> człon I może więc dodać najwyżej 0,0005 × 10 000 = 5% mocy. Dlatego moc zawisu warto znaleźć dość dokładnie – I poprawi tylko małą pomyłkę.</p>
+      </div>
+    </div>
+
+    <div class="fragment">
+      <span class="etap">3. Komenda h – zmiana wysokości bez szarpnięcia</span>
+      <div class="kod"><pre><code>} else if (komenda == 'h') {
+  float nowa = constrain(komenda_liczba, 0, WYSOKOSC_MAX - 100);  // ①
+  poprzedni_blad += nowa - zadana_mm;    // ②
+  zadana_mm = nowa;</code></pre></div>
+      <div class="co">
+        <p>① Najwyżej 700 mm – zostaje 100 mm zapasu do automatycznego STOP.</p>
+        <p>② Sprytna linijka. Gdy zmieniasz zadaną z 200 na 400, błąd nagle rośnie o 200. D zobaczyłby ogromną zmianę i dałby „kopa”. Przesuwamy więc też poprzedni błąd o tyle samo – dla D nic się nie zmieniło, a P i I od razu widzą nowy cel.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="dla-chetnych"><div><strong>Dron wisi spokojnie?</strong> Czas na <a href="04-laboratorium.html">laboratorium dla ambitnych</a>: pomiary, doświadczenia, wyzwania w symulatorze i zawody.</div></div>
 </main>
 <script src="../js/config.js"></script>
 <script src="../js/slowniczek.js"></script>
 <script src="../js/quizy.js"></script>
 <script src="../js/szkice.js"></script>
+<script src="../js/symulator.js"></script>
 <script src="../js/rysunki.js"></script>
 <script src="../js/app.js"></script>
 </body>
