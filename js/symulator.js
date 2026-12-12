@@ -15,14 +15,14 @@
 
   // ---- stałe jak w L09 ----
   var MAX_MOC = 85, RAMPA = 100;
-  var WYSOKOSC_MAX = 800, CZAS_MAX = 60, WYSOKOSC_ZIEMI = 60, SUMA_MAX = 10000;
+  var WYSOKOSC_MAX = 300, CZAS_MAX = 60, WYSOKOSC_ZIEMI = 60, SUMA_MAX = 10000;
   var CZAS_STARTU_ESC = 3, CO_ILE_POMIAR = 0.033;
 
   // ---- fizyka (wymyślone, ale podobne do drona z zajęć) ----
   var G = 9810;               // [mm/s²]
   var DT = 0.005;             // krok symulacji [s]
   var LASER_ZERO = 45;        // tyle laser pokazuje, gdy dron stoi na podstawie [mm]
-  var SUFIT = 950;            // koniec prowadnicy (wysokość nad podstawą) [mm]
+  var SUFIT = 350;            // koniec prowadnicy (wysokość nad podstawą) [mm]
   var TAU_SILNIKA = 0.08;     // jak szybko silnik dochodzi do zadanej mocy [s]
   var TLUMIENIE = 2.0;        // opór powietrza i śmigieł [1/s]
   var TARCIE_SPOCZYNKOWE = 0.03, TARCIE_RUCHOWE = 0.015;   // ułamek ciężaru
@@ -31,6 +31,7 @@
   var SZUM_MM = 2.5;          // szum lasera (odchylenie standardowe)
   var OPOZNIENIE = 0.1;       // opóźnienie lasera w trybie „opóźniony laser” [s]
   var HISTORIA_S = 15;
+  var ZAWIS_OD = 52, ZAWIS_ILE = 6;   // moc zawisu losowana z 52–58% (prawdziwy dron: ok. 55%)
 
   function constrain(x, a, b) { return x < a ? a : x > b ? b : x; }
   function f2(x) { return x.toFixed(2); }           // jak String(float) w Arduino
@@ -49,11 +50,11 @@
       opcje: { tarcie: true, kabel: true, szum: true, opoznienie: false, spinacze: 0 },
       log: [], wpisy: 0,                    // wpisy = ile linii napisano (do odświeżania ekranu)
       historia: [],
-      zawis: ust.zawis || 56 + 12 * los(),   // [%] prawdziwa moc zawisu tego drona (tajemnica)
+      zawis: ust.zawis || ZAWIS_OD + ZAWIS_ILE * los(),   // [%] prawdziwa moc zawisu tego drona (tajemnica)
       // stan fizyczny
       t: 0, h: 0, v: 0, moc_silnika: 0, przeszle: [],
       // stan programu (jak zmienne w L09)
-      zadana_mm: 300, moc_zawisu: 50, Kp: 0.02, Ki: 0, Kd: 0,
+      zadana_mm: 150, moc_zawisu: 50, Kp: 0.02, Ki: 0, Kd: 0,
       uzbrojony: false, moc_zadana: 0, moc_teraz: 0,
       czas_zera: -CZAS_STARTU_ESC,         // ESC „działają od dawna” – pierwsze u działa od razu
       czas_uzbrojenia: 0, wysokosc_mm: LASER_ZERO,
@@ -226,7 +227,7 @@
 
     s.nowyDron = function () {
       if (s.uzbrojony) stop("nowy dron");
-      s.zawis = 56 + 12 * los();
+      s.zawis = ZAWIS_OD + ZAWIS_ILE * los();
       s.h = 0; s.v = 0; s.moc_silnika = 0; s.przeszle = [];
       pisz("Nowy dron na prowadnicy. Jego moc zawisu jest inna – znajdź ją!");
     };
@@ -234,7 +235,8 @@
     return s;
   }
 
-  var DronSym = { nowy: nowy, MAX_MOC: MAX_MOC, WYSOKOSC_MAX: WYSOKOSC_MAX, LASER_ZERO: LASER_ZERO, SUFIT: SUFIT };
+  var DronSym = { nowy: nowy, MAX_MOC: MAX_MOC, WYSOKOSC_MAX: WYSOKOSC_MAX, LASER_ZERO: LASER_ZERO, SUFIT: SUFIT,
+    ZAWIS_OD: ZAWIS_OD, ZAWIS_DO: ZAWIS_OD + ZAWIS_ILE };
   if (typeof module !== "undefined" && module.exports) module.exports = DronSym;
   else glob.DronSym = DronSym;
 })(this);

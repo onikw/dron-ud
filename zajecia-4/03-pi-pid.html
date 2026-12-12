@@ -34,12 +34,12 @@
     <p>Ten sam wirtualny dron co w poprzednim rozdziale – ma tę samą moc zawisu. Teraz wzór ma wszystkie trzy człony, więc działają też komendy <code>i</code> i <code>d</code>.</p>
     <div data-rysunek="symulator" data-tryb="pid"></div>
     <ol>
-      <li><strong>Problem.</strong> Ustaw <code>z</code> o 4 mniej niż moc zawisu z poprzedniego rozdziału, swoje Kp, <code>i 0</code>, <code>d 0</code>, <code>h 300</code>, <code>u</code>. Ile brakuje do 300 mm? Odczytaj pod wykresem.</li>
+      <li><strong>Problem.</strong> Ustaw <code>z</code> o 4 mniej niż moc zawisu z poprzedniego rozdziału, swoje Kp, <code>i 0</code>, <code>d 0</code>, <code>h 150</code>, <code>u</code>. Ile brakuje do 150 mm? Odczytaj pod wykresem.</li>
       <li><strong>Człon I.</strong> W locie wpisz <code>i 0.0005</code>. Patrz na zieloną i niebieską linię. Co się dzieje po kilku sekundach? A na pomarańczowej linii mocy?</li>
       <li><strong>Za dużo I.</strong> Wpisz <code>i 0.002</code>. Co robi dron? Wróć do <code>i 0.0005</code>.</li>
-      <li><strong>Człon D.</strong> Ustaw Kp, przy którym dron się bujał (np. <code>p 0.08</code>). Teraz <code>d 0.5</code>. Bujanie znika?</li>
-      <li><strong>Skok.</strong> Klikaj <code>h 200</code> i <code>h 400</code> – raz z <code>d 0</code>, raz z <code>d 0.5</code>. Porównaj przestrzał pod wykresem.</li>
-      <li><strong>Za dużo D.</strong> Wpisz <code>d 3</code>. Popatrz na linię mocy. Dlaczego tak skacze? (Podpowiedź: D patrzy na zmianę pomiaru, a pomiar trochę „szumi”).</li>
+      <li><strong>Człon D.</strong> Ustaw Kp, przy którym dron się bujał (np. <code>p 0.1</code>). Teraz <code>d 0.5</code>. Bujanie znika?</li>
+      <li><strong>Skok.</strong> Klikaj <code>h 100</code> i <code>h 200</code> – raz z <code>d 0</code>, raz z <code>d 0.5</code>. Porównaj przestrzał pod wykresem.</li>
+      <li><strong>Za dużo D.</strong> Wpisz <code>d 2</code>. Popatrz na linię mocy. Dlaczego tak skacze? (Podpowiedź: D patrzy na zmianę pomiaru, a pomiar trochę „szumi”).</li>
     </ol>
     <div class="ramka wskazowka"><span class="tytul">Zapisz swoje nastawy z symulatora</span>
       <p>Kp, Ki i Kd, przy których dron wisi spokojnie i dochodzi szybko. Na prawdziwym dronie zaczniesz od nich – ale prawie na pewno trzeba je będzie poprawić.</p>
@@ -56,7 +56,7 @@
     <h2><span class="nr">4</span>Dodaj Ki</h2>
     <ol>
       <li>W funkcji <code>regulator()</code> dopisz do wzoru <code>+ Ki * suma_bledow</code> (ZADANIE 2). Wgraj.</li>
-      <li>Ustaw swoje Kp i moc zawisu, <code>h 300</code>, uzbrój. Potem <code>i 0.0005</code>.</li>
+      <li>Ustaw swoje Kp i moc zawisu, <code>h 150</code>, uzbrój. Potem <code>i 0.0005</code>.</li>
       <li>Patrz na różnicę między <code>zadana</code> a <code>wysokosc</code>. Co się dzieje po kilku sekundach?</li>
       <li>Dron powoli buja się w górę i w dół? Ki jest za duże – zmniejsz je o połowę.</li>
     </ol>
@@ -66,7 +66,7 @@
     <h2><span class="nr">5</span>Dodaj Kd</h2>
     <ol>
       <li>Dopisz do wzoru <code>+ Kd * zmiana_bledu</code> (ZADANIE 3). Wgraj.</li>
-      <li>Ustaw <code>d 0.5</code>. Zmień zadaną wysokość z 200 na 400 (<code>h 200</code>, potem <code>h 400</code>).</li>
+      <li>Ustaw <code>d 0.5</code>. Zmień zadaną wysokość ze 100 na 200 (<code>h 100</code>, potem <code>h 200</code>).</li>
       <li>Czy dron mniej „przestrzeliwuje” cel? Za duże Kd sprawi, że silniki będą drżeć i „warczeć”.</li>
     </ol>
   </section>
@@ -140,8 +140,8 @@ float moc = moc_zawisu + Kp * blad + Ki * suma_bledow + Kd * zmiana_bledu;  // �
   poprzedni_blad += nowa - zadana_mm;    // ②
   zadana_mm = nowa;</code></pre></div>
       <div class="co">
-        <p>① Najwyżej 700 mm – zostaje 100 mm zapasu do automatycznego STOP.</p>
-        <p>② Sprytna linijka. Gdy zmieniasz zadaną z 200 na 400, błąd nagle rośnie o 200. D zobaczyłby ogromną zmianę i dałby „kopa”. Przesuwamy więc też poprzedni błąd o tyle samo – dla D nic się nie zmieniło, a P i I od razu widzą nowy cel.</p>
+        <p>① Najwyżej 200 mm – zostaje 100 mm zapasu do automatycznego STOP (300 mm).</p>
+        <p>② Sprytna linijka. Gdy zmieniasz zadaną ze 100 na 200, błąd nagle rośnie o 100. D zobaczyłby ogromną zmianę i dałby „kopa”. Przesuwamy więc też poprzedni błąd o tyle samo – dla D nic się nie zmieniło, a P i I od razu widzą nowy cel.</p>
       </div>
     </div>
   </section>

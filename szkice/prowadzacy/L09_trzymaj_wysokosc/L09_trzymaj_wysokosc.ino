@@ -41,19 +41,19 @@
  *   - Automatyczny STOP: brak pomiaru > 200 ms, wysokość > WYSOKOSC_MAX,
  *     lot dłuższy niż CZAS_MAX. Powód pojawia się w Serial Monitorze.
  *   - "h 0" = lądowanie: silniki płynnie zwalniają do zera.
- *   - MAX_MOC to 85%, bo dron unosi się dopiero przy ok. 60%.
- *     Wysokości pilnuje WYSOKOSC_MAX i koniec prowadnicy.
+ *   - MAX_MOC to 85%, bo dron unosi się dopiero przy ok. 55%.
+ *     Wysokości pilnuje WYSOKOSC_MAX (300 mm) i koniec prowadnicy.
  *
  *  KOMENDY (Serial Monitor, 115200, „Nowa linia”)
  *   u – uzbrój        x – STOP         ? – pokaż nastawy
- *   h 300  – zadana wysokość w mm
- *   p 0.05 – Kp     i 0.002 – Ki     d 0.5 – Kd
+ *   h 150  – zadana wysokość w mm (najwyżej 200)
+ *   p 0.05 – Kp     i 0.0005 – Ki    d 0.5 – Kd
  *   z 55   – moc zawisu w %
  *
  *  ZADANIA
  *   1. Ki = 0, Kd = 0. Zacznij od Kp = 0.02 i zwiększaj.
  *      Kiedy dron zaczyna się bujać? Wybierz trochę mniej.
- *   2. Dodaj Ki do wzoru. Ustaw np. „i 0.002”. Co się zmienia?
+ *   2. Dodaj Ki do wzoru. Ustaw np. „i 0.0005”. Co się zmienia?
  *   3. Dodaj Kd do wzoru. Ustaw np. „d 0.5”. Co się zmienia?
  *   4. Opisz własnymi słowami, co robi Kp, Ki i Kd.
  *
@@ -77,7 +77,7 @@ const int PIN_STOP = 9;          // przycisk BOOT = STOP awaryjny
 const int PIN_SDA = 6;
 const int PIN_SCL = 7;
 const float MAX_MOC = 85;        // [%] tej mocy program nigdy nie przekroczy
-                                 // (dron unosi się dopiero przy ok. 60%)
+                                 // (dron unosi się dopiero przy ok. 55%)
 const float RAMPA = 100;         // [% na sekundę] w locie trzeba szybciej
 
 const int PWM_HZ = 20000;        // TRYB_MOSFET: częstotliwość PWM
@@ -89,14 +89,14 @@ const int IMPULS_MAX_US = 2000;   // TRYB_ESC_RC: impuls „pełny gaz” (100%)
 const unsigned long CZAS_STARTU_ESC_MS = 3000;  // tyle ESC dostają „stop”, zanim wolno uzbroić
 
 // Zabezpieczenia
-const int WYSOKOSC_MAX = 800;            // [mm] wyżej = STOP
+const int WYSOKOSC_MAX = 300;            // [mm] wyżej = STOP
 const unsigned long CZAS_MAX = 60000;    // [ms] najdłuższy lot (60 s)
 const unsigned long BRAK_POMIARU_MS = 200;
 const int WYSOKOSC_ZIEMI = 60;           // [mm] zadana niżej = lądujemy
 const float SUMA_MAX = 10000;            // limit sumy błędów (anti-windup)
 
 // Nastawy na start (zmieniasz je komendami)
-float zadana_mm = 300;
+float zadana_mm = 150;
 float moc_zawisu = 50;           // [%] moc, przy której dron prawie wisi (znajdź swoją!)
 // ROZWIĄZANIE 1: przykładowe nastawy (dobierz na swoim dronie!)
 float Kp = 0.05;
@@ -358,7 +358,7 @@ void setup() {
     Serial.println("Nie widzę lasera! Uruchom skaner L02. Widzi 0x29? To może być inny model czujnika – zawołaj prowadzącego.");
     delay(2000);
   }
-  Serial.println("L09: trzymaj wysokość. Wpisz u, potem h 300.");
+  Serial.println("L09: trzymaj wysokość. Wpisz u, potem h 150.");
   wypiszNastawy();
 }
 
@@ -376,8 +376,14 @@ void loop() {
       Serial.print(zadana_mm);
       Serial.print(",wysokosc:");
       Serial.print(wysokosc_mm);
-      Serial.print(",moc_x10:");         // moc × 10, żeby było ją widać obok mm
-      Serial.println(moc_teraz[0] * 10);
+      Serial.print(",moc_x2:");          // moc × 2, żeby była obok milimetrów
+      Serial.print(moc_teraz[0] * 2);
+      Serial.print(",Kp:");              // nastawy – żeby zawsze było widać, jakie są
+      Serial.print(Kp, 4);               // (na Plotterze to płaskie linie przy zerze)
+      Serial.print(",Ki:");
+      Serial.print(Ki, 4);
+      Serial.print(",Kd:");
+      Serial.println(Kd, 4);
     }
   }
 

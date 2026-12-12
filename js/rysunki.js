@@ -1082,28 +1082,28 @@
     function zapamietaj(z) { try { localStorage.setItem("dronSymZawis", String(z)); } catch (e) {} }
     var zz = NaN;
     try { zz = parseFloat(localStorage.getItem("dronSymZawis")); } catch (e) {}
-    var s = D.nowy({ tryb: tryb, zawis: zz >= 56 && zz <= 68 ? zz : undefined });
+    var s = D.nowy({ tryb: tryb, zawis: zz >= D.ZAWIS_OD && zz <= D.ZAWIS_DO ? zz : undefined });
     zapamietaj(s.zawis);
     var Y0 = 292, SK = 268 / D.SUFIT;                 // prowadnica: wysokość [mm] -> y na rysunku
     function yH(h) { return Y0 - h * SK; }
     var waski = box.clientWidth < 520;                // telefon: węższy wykres, żeby napisy były czytelne
     var GW = waski ? 270 : 400;
-    var GX0 = 34, GX1 = GW - 4, GY0 = 12, GY1 = 242, OKNO = 12;   // wykres: 0..1000 na osi Y, 12 s na osi X
-    function gy(v) { return (GY1 - Math.max(0, Math.min(1000, v)) / 1000 * (GY1 - GY0)).toFixed(1); }
+    var GX0 = 34, GX1 = GW - 4, GY0 = 12, GY1 = 242, OKNO = 12, OS = 350;   // wykres: 0..350 na osi Y, 12 s na osi X
+    function gy(v) { return (GY1 - Math.max(0, Math.min(OS, v)) / OS * (GY1 - GY0)).toFixed(1); }
     var KZ = "#2E8B4F", KW = "#1F5FC8", KM = "#E08A1E";
 
     var siatka = "";
-    for (var v = 0; v <= 1000; v += 200) {
+    for (var v = 0; v <= OS; v += 50) {
       siatka += '<line x1="' + GX0 + '" y1="' + gy(v) + '" x2="' + GX1 + '" y2="' + gy(v) + '" stroke="#E4E2DA"/>' +
         '<text x="' + (GX0 - 4) + '" y="' + (+gy(v) + 4) + '" text-anchor="end" font-size="11" fill="#4A5060">' + v + "</text>";
     }
-    siatka += '<line x1="' + GX0 + '" y1="' + gy(800) + '" x2="' + GX1 + '" y2="' + gy(800) + '" stroke="#C7372B" stroke-dasharray="5 4"/>' +
-      '<text x="' + (GX1 - 2) + '" y="' + (+gy(800) - 4) + '" text-anchor="end" font-size="11" fill="#C7372B">' + (waski ? "STOP" : "STOP: WYSOKOSC_MAX") + "</text>" +
+    siatka += '<line x1="' + GX0 + '" y1="' + gy(D.WYSOKOSC_MAX) + '" x2="' + GX1 + '" y2="' + gy(D.WYSOKOSC_MAX) + '" stroke="#C7372B" stroke-dasharray="5 4"/>' +
+      '<text x="' + (GX1 - 2) + '" y="' + (+gy(D.WYSOKOSC_MAX) - 4) + '" text-anchor="end" font-size="11" fill="#C7372B">' + (waski ? "STOP" : "STOP: WYSOKOSC_MAX") + "</text>" +
       '<text x="' + GX0 + '" y="258" font-size="11" fill="#4A5060">−12 s</text>' +
       '<text x="' + ((GX0 + GX1) / 2) + '" y="258" text-anchor="middle" font-size="11" fill="#4A5060">−6 s</text>' +
       '<text x="' + GX1 + '" y="258" text-anchor="end" font-size="11" fill="#4A5060">teraz</text>';
 
-    var hStop = 800 - D.LASER_ZERO;
+    var hStop = D.WYSOKOSC_MAX - D.LASER_ZERO;
     var prow =
       '<svg class="sym-prowadnica" viewBox="0 0 100 320" role="img" aria-label="Dron na pionowej prowadnicy">' +
       '<line x1="22" y1="' + yH(hStop) + '" x2="96" y2="' + yH(hStop) + '" stroke="#C7372B" stroke-dasharray="4 3"/>' +
@@ -1138,20 +1138,20 @@
       '<div class="sym-gora">' + prow +
       '<div class="sym-wykres"><div class="sym-legenda">' +
       '<span><i style="background:' + KZ + '"></i>zadana</span><span><i style="background:' + KW + '"></i>wysokosc</span>' +
-      '<span><i style="background:' + KM + '"></i>moc_x10</span></div>' +
-      '<svg viewBox="0 0 ' + GW + ' 262" role="img" aria-label="Wykres jak Serial Plotter: zadana, wysokość i moc razy 10 z ostatnich 12 sekund">' + siatka +
+      '<span><i style="background:' + KM + '"></i>moc_x2</span></div>' +
+      '<svg viewBox="0 0 ' + GW + ' 262" role="img" aria-label="Wykres jak Serial Plotter: zadana, wysokość i moc razy 2 z ostatnich 12 sekund">' + siatka +
       '<polyline class="sym-l-moc" fill="none" stroke="' + KM + '" stroke-width="1.8"/>' +
       '<polyline class="sym-l-zad" fill="none" stroke="' + KZ + '" stroke-width="2" stroke-dasharray="6 3"/>' +
       '<polyline class="sym-l-wys" fill="none" stroke="' + KW + '" stroke-width="2.2"/></svg></div></div>' +
       '<div class="sym-stan" aria-live="polite"></div>' +
       '<pre class="sym-log" role="log" aria-label="Serial Monitor symulatora" tabindex="0"></pre>' +
       '<form class="sym-wpisz"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
-      'aria-label="Komenda dla drona (jak w Serial Monitorze)" placeholder="komenda, np. h 300"><button class="przycisk">Wyślij</button></form>' +
+      'aria-label="Komenda dla drona (jak w Serial Monitorze)" placeholder="komenda, np. h 150"><button class="przycisk">Wyślij</button></form>' +
       '<div class="grupa-przyciskow">' +
       '<button type="button" class="przycisk drugi" data-kom="u">u</button>' +
       '<button type="button" class="przycisk stop" data-kom="x">x STOP</button>' +
+      '<button type="button" class="przycisk drugi" data-kom="h 100">h 100</button>' +
       '<button type="button" class="przycisk drugi" data-kom="h 200">h 200</button>' +
-      '<button type="button" class="przycisk drugi" data-kom="h 400">h 400</button>' +
       '<button type="button" class="przycisk drugi" data-kom="h 0">h 0</button>' +
       '<button type="button" class="przycisk drugi" data-kom="?">?</button>' +
       '<button type="button" class="przycisk drugi" data-akcja="pauza">Pauza</button></div>' +
@@ -1235,11 +1235,12 @@
       // wykres
       el.wys.setAttribute("points", linia("wys", 1));
       el.zad.setAttribute("points", linia("zadana", 1));
-      el.moc.setAttribute("points", linia("moc", 10));
+      el.moc.setAttribute("points", linia("moc", 2));
       // stan
       var lot = st.uzbrojony ? " · lot " + Math.floor(st.t - s.czas_uzbrojenia) + " s z 60" : "";
       el.stan.innerHTML = '<span class="lampka ' + (st.uzbrojony ? "tak" : "nie") + '">● ' + (st.uzbrojony ? "UZBROJONY" : "ROZBROJONY") + "</span>" +
-        "<span>wysokość <b>" + st.wys + " mm</b></span><span>moc <b>" + fmt(st.moc, 1) + " %</b>" + lot + "</span>" + (pauza ? "<span><b>PAUZA</b></span>" : "");
+        "<span>wysokość <b>" + st.wys + " mm</b></span><span>moc <b>" + fmt(st.moc, 1) + " %</b>" + lot + "</span>" +
+        "<span>Kp <b>" + st.Kp.toFixed(4) + "</b> Ki <b>" + st.Ki.toFixed(4) + "</b> Kd <b>" + st.Kd.toFixed(4) + "</b></span>" + (pauza ? "<span><b>PAUZA</b></span>" : "");
       // Serial Monitor
       if (wpisy !== s.wpisy) {
         wpisy = s.wpisy;
@@ -1258,7 +1259,7 @@
       }
       if (lab) t.push(w.sredni10 !== null ? "Wynik zawodów – średni błąd z 10 s: <b>" + fmt(w.sredni10, 1) + " mm</b>"
         : "Wynik zawodów pojawi się po 10 s spokojnego zawisu na jednej wysokości.");
-      if (!t.length) t.push("Uzbrój drona (u) i ustaw wysokość (h 300). Tu pojawią się pomiary.");
+      if (!t.length) t.push("Uzbrój drona (u) i ustaw wysokość (h 150). Tu pojawią się pomiary.");
       el.wynik.innerHTML = t.join("<br>");
     }
 

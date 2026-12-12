@@ -37,17 +37,17 @@
 
   <section class="krok" id="skok" data-odhacz="Zrobione">
     <h2><span class="nr">1</span>Odpowiedź na skok ★</h2>
-    <p><strong>Cel:</strong> zmierzyć, jak dron reaguje na zmianę wysokości z 200 na 400 mm – dla trzech różnych Kp.</p>
+    <p><strong>Cel:</strong> zmierzyć, jak dron reaguje na zmianę wysokości ze 100 na 200 mm – dla trzech różnych Kp.</p>
 <pre class="bez-dymkow"><code>        przestrzał
- 400 ‥‥‥‥‥/‾\‥‥‥‥‥‥‥‥‥‥‥ zadana
+ 200 ‥‥‥‥‥/‾\‥‥‥‥‥‥‥‥‥‥‥ zadana
           /   \_/‾‾‾‾‾‾‾‾  ← błąd po ustaleniu (różnica)
          /
- 200 ___/
+ 100 ___/
         |&lt;-&gt;|
      czas dojścia (do 90% drogi)</code></pre>
     <ol>
       <li>Ustaw swoje Ki i Kd na 0. Kp – twoje dobre.</li>
-      <li><code>h 200</code>, poczekaj, aż dron się uspokoi, potem <code>h 400</code>. Pauza w Plotterze i odczyt.</li>
+      <li><code>h 100</code>, poczekaj, aż dron się uspokoi, potem <code>h 200</code>. Pauza w Plotterze i odczyt.</li>
       <li>Powtórz dla Kp o połowę mniejszego i o połowę większego.</li>
     </ol>
     <div class="tabela-kontener"><table>
@@ -61,9 +61,9 @@
     <h2><span class="nr">2</span>Ile waży kabel? ★★</h2>
     <p><strong>Cel:</strong> sprawdzić, czy dron potrzebuje więcej mocy, gdy jest wyżej.</p>
     <ol>
-      <li>Pełny PID (z Ki!). <code>h 150</code>, poczekaj 10 s, odczytaj z linii <code>moc_x10</code> średnią moc.</li>
-      <li>To samo dla <code>h 500</code>.</li>
-      <li>Porównaj. Różnica to ciężar kabla, który dron unosi razem ze sobą.</li>
+      <li>Pełny PID (z Ki!). <code>h 80</code>, poczekaj 10 s, odczytaj z linii <code>moc_x2</code> średnią moc (i podziel przez 2).</li>
+      <li>To samo dla <code>h 200</code>.</li>
+      <li>Porównaj. Różnica to ciężar kabla, który dron unosi razem ze sobą. Będzie mała – dron jest wyżej tylko o 12 cm – więc patrz na średnią z dłuższego kawałka wykresu.</li>
     </ol>
     <p><strong>Pytanie:</strong> dlaczego bez Ki to doświadczenie nie wyjdzie dokładnie? (Pomyśl, co robi samo P, gdy potrzeba więcej mocy).</p>
     <details class="rozwiazanie"><summary>Odpowiedź</summary>
@@ -87,7 +87,7 @@
     <p><strong>Cel:</strong> zmierzyć, ile mocy „zjada” tarcie.</p>
     <ol>
       <li><code>p 0</code>, <code>i 0</code>, <code>d 0</code>, <code>z 45</code>, <code>u</code>. Zwiększaj <code>z</code> co 1%. Zapisz moc, przy której dron <strong>ruszył w górę</strong>. Od razu <code>x</code>.</li>
-      <li>Teraz pełny PID, <code>h 300</code>. Gdy dron wisi, odczytaj moc (to moc „w ruchu”).</li>
+      <li>Teraz pełny PID, <code>h 150</code>. Gdy dron wisi, odczytaj moc (to moc „w ruchu”).</li>
       <li>Różnica między tymi mocami to mniej więcej tarcie, które trzeba pokonać, żeby dron ruszył z miejsca.</li>
     </ol>
     <p><strong>Pytanie:</strong> dlaczego dron z samym P czasem „przykleja się” trochę pod zadaną wysokością i nie rusza, choć błąd nie jest zerowy?</p>
@@ -100,8 +100,8 @@
     <h2><span class="nr">5</span>Szum i człon D ★</h2>
     <p><strong>Cel:</strong> zobaczyć, dlaczego Kd nie może być za duże.</p>
     <ol>
-      <li>Dron wisi z twoim PID. Ustawiaj kolejno <code>d 0.5</code>, <code>d 1</code>, <code>d 2</code>. Nie wyżej!</li>
-      <li>Patrz na linię <code>moc_x10</code> i słuchaj silników.</li>
+      <li>Dron wisi z twoim PID. Ustawiaj kolejno <code>d 0.5</code>, <code>d 1</code>, <code>d 1.5</code>. Nie wyżej!</li>
+      <li>Patrz na linię <code>moc_x2</code> i słuchaj silników.</li>
     </ol>
     <p><strong>Pytanie:</strong> czemu przy dużym Kd moc skacze, choć dron prawie stoi? Jak mógłby pomóc filtr z rozdziału 1?</p>
     <details class="rozwiazanie"><summary>Odpowiedź</summary>
@@ -115,13 +115,13 @@
 
   <section class="krok" id="wyzwanie-skok" data-odhacz="Zrobione">
     <h2><span class="nr">6</span>Szybko i bez przestrzału ★★</h2>
-    <p><strong>Cel:</strong> skok <code>h 200</code> → <code>h 400</code> z dojściem w mniej niż <strong>0,8 s</strong> i przestrzałem mniejszym niż <strong>20 mm</strong>. Wynik pokazuje się pod wykresem.</p>
-    <p><strong>Dla mistrzów ★★★:</strong> dojście poniżej 0,6 s, przestrzał poniżej 10 mm.</p>
+    <p><strong>Cel:</strong> skok <code>h 100</code> → <code>h 200</code> z dojściem w mniej niż <strong>0,8 s</strong> i przestrzałem mniejszym niż <strong>10 mm</strong>. Wynik pokazuje się pod wykresem.</p>
+    <p><strong>Dla mistrzów ★★★:</strong> dojście poniżej 0,6 s, przestrzał poniżej 5 mm.</p>
   </section>
 
   <section class="krok" id="ciezarowka" data-odhacz="Zrobione">
     <h2><span class="nr">7</span>Ciężarówka ★★</h2>
-    <p><strong>Cel:</strong> dołóż 2 spinacze (przycisk +, tylko przy wyłączonych silnikach). Dron ma wisieć na 300 mm z błędem mniejszym niż <strong>10 mm</strong>, najpóźniej 5 s po uzbrojeniu. Jakie nastawy zmieniłeś? Dlaczego akurat te?</p>
+    <p><strong>Cel:</strong> dołóż 2 spinacze (przycisk +, tylko przy wyłączonych silnikach). Dron ma wisieć na 150 mm z błędem mniejszym niż <strong>10 mm</strong>, najpóźniej 5 s po uzbrojeniu. Jakie nastawy zmieniłeś? Dlaczego akurat te?</p>
     <p><strong>Podpowiedź:</strong> ile najwięcej może dodać człon I? Zajrzyj do rozdziału 3, „Człony I i D w kodzie krok po kroku”.</p>
   </section>
 
@@ -138,7 +138,7 @@
     <h2><span class="nr">9</span>Metoda Zieglera–Nicholsa ★★★</h2>
     <p>Inżynierowie od lat 40. XX wieku stroją regulatory tym przepisem. Zrób to jak oni:</p>
     <ol>
-      <li><code>i 0</code>, <code>d 0</code>, <code>z</code> = moc zawisu (przycisk „Zdradź”), <code>h 300</code>, <code>u</code>.</li>
+      <li><code>i 0</code>, <code>d 0</code>, <code>z</code> = moc zawisu (przycisk „Zdradź”), <code>h 150</code>, <code>u</code>.</li>
       <li>Zwiększaj Kp małymi krokami, aż dron zacznie się bujać równo i bez końca (nie rośnie, nie gaśnie). To Kp to <strong>K<sub>kr</sub></strong> (krytyczne).</li>
       <li>Zmierz okres bujania <strong>T<sub>kr</sub></strong>: pauza, policz górki w 12 sekundach wykresu, podziel 12 przez liczbę górek.</li>
       <li>Policz nastawy. Liczba 0,033 to czas między pomiarami w sekundach – tak przeliczamy wzory na jednostki L09:</li>
@@ -146,10 +146,10 @@
 <pre class="bez-dymkow"><code>Kp = 0,6 · Kkr
 Ki = Kp · 0,033 · 2 / Tkr
 Kd = Kp · Tkr / 8 / 0,033</code></pre>
-    <p>Wpisz i sprawdź skok 200 → 400. Jaki przestrzał? Porównaj ze swoimi nastawami.</p>
+    <p>Wpisz i sprawdź skok 100 → 200. Jaki przestrzał? Porównaj ze swoimi nastawami.</p>
     <details class="rozwiazanie"><summary>Przykład (na innym dronie liczby będą inne)</summary>
-      <p>K<sub>kr</sub> = 0,07, T<sub>kr</sub> = 1,2 s → Kp = 0,042, Ki = 0,042 · 0,033 · 2 / 1,2 ≈ 0,0023, Kd = 0,042 · 1,2 / 8 / 0,033 ≈ 0,19.</p>
-      <p>Ziegler–Nichols daje szybki, ale „nerwowy” regulator z dużym przestrzałem. Spróbuj wersji „bez przestrzału”: Kp = 0,2 · K<sub>kr</sub>, Ki = Kp · 0,033 · 2 / T<sub>kr</sub>, Kd = Kp · T<sub>kr</sub> / 3 / 0,033.</p>
+      <p>K<sub>kr</sub> = 0,08, T<sub>kr</sub> = 1,2 s → Kp = 0,048, Ki = 0,048 · 0,033 · 2 / 1,2 ≈ 0,0026, Kd = 0,048 · 1,2 / 8 / 0,033 ≈ 0,22.</p>
+      <p>Ziegler–Nichols daje szybki, ale „nerwowy” regulator z dużym przestrzałem. W książkach jest też wersja „bez przestrzału”: Kp = 0,2 · K<sub>kr</sub>, Ki = Kp · 0,033 · 2 / T<sub>kr</sub>, Kd = Kp · T<sub>kr</sub> / 3 / 0,033. Sprawdź: czy u ciebie naprawdę nie ma przestrzału? Jeśli jest – co w naszym dronie psuje przepis? (Podpowiedź: tarcie i limit członu I).</p>
     </details>
   </section>
 
@@ -160,16 +160,16 @@ Kd = Kp · Tkr / 8 / 0,033</code></pre>
 
   <section class="krok" id="nowy-dron" data-odhacz="Zrobione">
     <h2><span class="nr">11</span>Nieznany dron ★★</h2>
-    <p>Kliknij „Nowy dron” i <strong>nie klikaj</strong> „Zdradź”. Ile czasu potrzebujesz, żeby nowy dron wisiał spokojnie na 300 mm? Zmierz zegarkiem. Potem jeszcze raz – szybciej?</p>
-    <p><strong>Sprytny sposób:</strong> czy da się w ogóle nie szukać mocy zawisu? Co zrobi człon I, jeśli ustawisz <code>z 50</code>?</p>
+    <p>Kliknij „Nowy dron” i <strong>nie klikaj</strong> „Zdradź”. Ile czasu potrzebujesz, żeby nowy dron wisiał spokojnie na 150 mm? Zmierz zegarkiem. Potem jeszcze raz – szybciej?</p>
+    <p><strong>Sprytny sposób:</strong> czy da się w ogóle nie szukać mocy zawisu? Co zrobi człon I, jeśli ustawisz <code>z 45</code>?</p>
     <details class="rozwiazanie"><summary>Odpowiedź</summary>
-      <p>Człon I dokłada moc, ale najwyżej Ki × <code>SUMA_MAX</code>. Przy <code>i 0.0005</code> to tylko 5%, więc z 50% dron nie wzleci. Przy <code>i 0.002</code> to już 20% – dron wzleci, ale I rośnie powoli i łatwo o bujanie. Dlatego lepiej mieć dobrą moc zawisu, a I zostawić do poprawek.</p>
+      <p>Człon I dokłada moc, ale najwyżej Ki × <code>SUMA_MAX</code>. Przy <code>i 0.0005</code> to tylko 5%. Resztę musi dać P, a P daje dużo tylko przy dużym błędzie – dron ledwo się uniesie i zawiśnie dużo za nisko. Przy <code>i 0.002</code> to już 20% – dron dojdzie do celu, ale I rośnie powoli i łatwo o bujanie. Dlatego lepiej mieć dobrą moc zawisu, a I zostawić do poprawek.</p>
     </details>
   </section>
 
   <section class="krok" id="porownanie" data-odhacz="Zrobione">
     <h2><span class="nr">12</span>Symulator kontra dron ★★</h2>
-    <p>Wpisz w prawdziwego drona te same nastawy co w symulatorze. Zrób ten sam skok 200 → 400 tu i tam. Zapisz trzy różnice i dla każdej hipotezę: co w prawdziwym świecie jest inne niż w symulatorze? (Podpowiedzi: bateria/zasilacz, kabel, kulka, śmigła, czujnik…)</p>
+    <p>Wpisz w prawdziwego drona te same nastawy co w symulatorze. Zrób ten sam skok 100 → 200 tu i tam. Zapisz trzy różnice i dla każdej hipotezę: co w prawdziwym świecie jest inne niż w symulatorze? (Podpowiedzi: bateria/zasilacz, kabel, kulka, śmigła, czujnik…)</p>
   </section>
 
   <h2 id="kod">C. Nowe funkcje w L09</h2>
@@ -177,11 +177,11 @@ Kd = Kp · Tkr / 8 / 0,033</code></pre>
 
   <section class="krok" id="lagodny-start" data-odhacz="Zrobione">
     <h2><span class="nr">13</span>Łagodny start ★★</h2>
-    <p><strong>Cel:</strong> po <code>h 400</code> dron nie skacze, tylko płynnie jedzie w górę z prędkością 100 mm/s. Tak samo przy lądowaniu i po uzbrojeniu.</p>
-    <p><strong>Pomysł:</strong> komenda <code>h</code> ustawia nowy cel (<code>cel_mm</code>), a <code>zadana_mm</code> przy każdym pomiarze idzie do niego o mały krok. 100 mm/s × 0,033 s ≈ 3,3 mm na pomiar.</p>
+    <p><strong>Cel:</strong> po <code>h 200</code> dron nie skacze, tylko płynnie jedzie w górę z prędkością 50 mm/s. Tak samo przy lądowaniu i po uzbrojeniu.</p>
+    <p><strong>Pomysł:</strong> komenda <code>h</code> ustawia nowy cel (<code>cel_mm</code>), a <code>zadana_mm</code> przy każdym pomiarze idzie do niego o mały krok. 50 mm/s × 0,033 s ≈ 1,7 mm na pomiar.</p>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
       <div class="kod"><pre><code>// 1. Nowa zmienna pod zadana_mm:
-float cel_mm = 300;
+float cel_mm = 150;
 
 // 2. W obsluzKomende(), gałąź 'h' – zamiast dwóch ostatnich linijek:
 cel_mm = nowa;
@@ -190,7 +190,7 @@ cel_mm = nowa;
 zadana_mm = wysokosc_mm;
 
 // 4. Na początku regulator(), zaraz po  if (!uzbrojony) return;
-float krok = 100 * 0.033;                 // mm na jeden pomiar
+float krok = 50 * 0.033;                  // mm na jeden pomiar
 if (zadana_mm &lt; cel_mm) zadana_mm = min(zadana_mm + krok, cel_mm);
 else zadana_mm = max(zadana_mm - krok, cel_mm);</code></pre></div>
       <p>Przy <code>h 0</code> zadana też schodzi płynnie, a gdy spadnie poniżej 60 mm, włącza się lądowanie. Dron siada delikatnie.</p>
@@ -199,11 +199,11 @@ else zadana_mm = max(zadana_mm - krok, cel_mm);</code></pre></div>
 
   <section class="krok" id="winda" data-odhacz="Zrobione">
     <h2><span class="nr">14</span>Winda ★★</h2>
-    <p><strong>Cel:</strong> komenda <code>w</code> podnosi zadaną o 50 mm, <code>s</code> opuszcza o 50 mm. Najniżej 100 mm, najwyżej 700 mm. Nie zapomnij poprawić napisu „Znam komendy…”.</p>
+    <p><strong>Cel:</strong> komenda <code>w</code> podnosi zadaną o 20 mm, <code>s</code> opuszcza o 20 mm. Najniżej 80 mm, najwyżej 200 mm. Nie zapomnij poprawić napisu „Znam komendy…”.</p>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
       <div class="kod"><pre><code>} else if (komenda == 'w' || komenda == 's') {
-  float krok = (komenda == 'w') ? 50 : -50;
-  float nowa = constrain(zadana_mm + krok, 100, WYSOKOSC_MAX - 100);
+  float krok = (komenda == 'w') ? 20 : -20;
+  float nowa = constrain(zadana_mm + krok, 80, WYSOKOSC_MAX - 100);
   poprzedni_blad += nowa - zadana_mm;    // jak w 'h': bez kopa od D
   zadana_mm = nowa;
 }</code></pre></div>
@@ -213,11 +213,11 @@ else zadana_mm = max(zadana_mm - krok, cel_mm);</code></pre></div>
 
   <section class="krok" id="schody" data-odhacz="Zrobione">
     <h2><span class="nr">15</span>Schody wysokości ★★★</h2>
-    <p><strong>Cel:</strong> komenda <code>c</code> uruchamia program: 200 → 300 → 400 → 300 → 200 mm, każdy schodek przez 3 s. Bez <code>delay()</code>!</p>
+    <p><strong>Cel:</strong> komenda <code>c</code> uruchamia program: 100 → 150 → 200 → 150 → 100 mm, każdy schodek przez 3 s. Bez <code>delay()</code>!</p>
     <p><strong>Pomysł:</strong> zapamiętaj, który schodek trwa i od kiedy (<code>millis()</code>). W <code>loop()</code> sprawdzaj, czy minęły 3 s.</p>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
       <div class="kod"><pre><code>// Pod zmiennymi regulatora (pod  bool pierwszy_krok = true;):
-const int SCHODY[5] = {200, 300, 400, 300, 200};
+const int SCHODY[5] = {100, 150, 200, 150, 100};
 int schodek = -1;                    // -1 = program nie działa
 unsigned long czas_schodka = 0;
 
@@ -326,7 +326,7 @@ if (szukam &amp;&amp; millis() - czas_szukania &gt; 500) {
   <h2 id="zawody">D. Zawody</h2>
   <section class="krok" id="zawody-zawis" data-odhacz="Zrobione">
     <h2><span class="nr">19</span>Najspokojniejszy zawis ★★</h2>
-    <p><strong>Zasady:</strong> zadana 300 mm, dron wisi 10 s. Wygrywa najmniejszy średni błąd.</p>
+    <p><strong>Zasady:</strong> zadana 150 mm, dron wisi 10 s. Wygrywa najmniejszy średni błąd.</p>
     <ul>
       <li><strong>W symulatorze:</strong> wynik pokazuje się pod wykresem po 10 s zawisu. Tarcie, kabel i szum muszą być włączone, bez spinaczy i bez opóźnienia.</li>
       <li><strong>Na dronie:</strong> wynik z zadania 17 albo odczyt z Plottera (prowadzący sędziuje).</li>
