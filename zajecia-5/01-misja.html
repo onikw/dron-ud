@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Misja · Inżynieria dronowa</title>
+<title>Lotnicy: misja pokazowa · Inżynieria dronowa</title>
 <link rel="stylesheet" href="../css/style.css">
 </head>
 <body data-strona="z5-01" data-root="../">
 <main class="tresc">
   <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 5 › Rozdział 1</div>
-<h1>Misja</h1>
-  <p class="wstep">Wasz dron umie trzymać wysokość. Teraz zaplanujecie całą misję: wznieś się, leć na kolejne wysokości, wyląduj.</p>
+<h1>Lotnicy: misja pokazowa</h1>
+  <p class="wstep">Dla zespołów, które latały na prowadnicy. Dron sam wykona zaplanowany pokaz: wzleci, pojedzie po „schodach” wysokości i wyląduje. Rodzice zobaczą to na żywo, a na wykresie – jak dokładnie dron trzymał plan.</p>
+
+  <div class="ramka info"><span class="tytul">Plan na godzinę</span>Rozdziały 1–3: ok. 25 minut. Rozdział 4 (kolor): ok. 15 minut. Rozdział 5 (próba generalna): ok. 10 minut. Na końcu wypełniacie kartę zespołu na stronie <a href="03-pokaz.html">Pokaz dla rodziców</a>.</div>
 
   <section class="krok" id="stany" data-odhacz="Rozumiem">
     <h2><span class="nr">1</span>Maszyna stanów</h2>
@@ -32,14 +34,24 @@
     <div data-quiz="misja"></div>
   </section>
 
-  <section class="krok" id="kroki">
-    <h2><span class="nr">2</span>Zaplanuj misję</h2>
-    <p>Misja to tablica. Każda linijka to jeden krok: <strong>{wysokość w mm, czas w ms}</strong>.</p>
-<pre class="bez-dymkow"><code>const int KROKI[][2] = {
-  {200, 3000},   // 200 mm przez 3 s
-  {300, 3000},   // 300 mm przez 3 s
-};</code></pre>
-    <p>Zmieniacie <strong>tylko tę tablicę</strong>. Wysokości od 100 do 700 mm, cała misja krótsza niż 60 s (program to sprawdzi). Przed startem wpiszcie w KONFIGURACJI swoje nastawy z zajęć 4.</p>
+  <section class="krok" id="kroki" data-odhacz="Mamy plan">
+    <h2><span class="nr">2</span>Zaplanuj misję pokazową</h2>
+    <p>Misja to tablica. Każda linijka to jeden krok: <strong>{wysokość w mm, czas w ms}</strong>. Zmieniacie <strong>tylko tę tablicę</strong>.</p>
+    <ul>
+      <li>Wysokości od <strong>80 do 200 mm</strong> (wyżej program i tak nie poleci – STOP jest przy 300 mm).</li>
+      <li>Cała misja krótsza niż <strong>60 s</strong>. Program to sprawdzi.</li>
+      <li>W KONFIGURACJI wpiszcie swoje nastawy z L09: <code>moc_zawisu</code>, <code>Kp</code>, <code>Ki</code>, <code>Kd</code>.</li>
+    </ul>
+    <p>Trzy pomysły na start:</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Misja</th><th>Tablica KROKI</th><th>Co zobaczą rodzice</th></tr></thead>
+      <tbody>
+        <tr><td>Schody</td><td><code>{100,3000}, {150,3000}, {200,3000}, {150,3000}, {100,3000}</code></td><td>dron wchodzi po schodach i schodzi</td></tr>
+        <tr><td>Winda z przystankami</td><td><code>{200,4000}, {100,2000}, {200,2000}, {120,4000}</code></td><td>szybko na górę, przystanki na „piętrach”</td></tr>
+        <tr><td>Bungee</td><td><code>{200,1500}, {100,1500}, {200,1500}, {100,1500}</code></td><td>dron skacze w górę i w dół</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Zadanie:</strong> wymyślcie własną misję i nadajcie jej nazwę. Powiecie ją rodzicom przed startem.</p>
     <div data-szkic="uczen/L10_misja"></div>
   </section>
 
@@ -48,13 +60,50 @@
     <p>Prowadzący sprawdzi tablicę kroków i nastawy.</p>
   </section>
 
-  <section class="krok" id="lot">
+  <section class="krok" id="lot" data-odhacz="Poleciał!">
     <h2><span class="nr">3</span>Lot</h2>
     <ol>
-      <li>Otwórz Serial Plotter (115200, Nowa linia).</li>
-      <li><code>u</code> – uzbrój, potem <code>s</code> – start.</li>
-      <li>Patrz: <code>zadana</code> rysuje plan misji, <code>wysokosc</code> próbuje za nim nadążyć, <code>stan_x100</code> pokazuje stan (0 = CZEKAJ … 400 = KONIEC).</li>
-      <li>Im bliżej siebie są <code>zadana</code> i <code>wysokosc</code>, tym lepiej.</li>
+      <li>Otwórz Serial Plotter (115200).</li>
+      <li><code>u</code> – uzbrój, potem <code>s</code> – start. Strażnik trzyma palec przy spacji.</li>
+      <li>Patrz: <code>zadana</code> rysuje plan misji, <code>wysokosc</code> próbuje za nim nadążyć, <code>stan_x50</code> pokazuje stan (0 = CZEKAJ, 50 = START, 100 = MISJA, 150 = LĄDOWANIE, 200 = KONIEC).</li>
+      <li>Im bliżej siebie są <code>zadana</code> i <code>wysokosc</code>, tym lepiej. <code>Kp</code>, <code>Ki</code> i <code>Kd</code> to płaskie linie przy zerze – możecie je ukryć, klikając nazwy nad wykresem.</li>
+    </ol>
+  </section>
+
+  <section class="krok" id="kolor" data-odhacz="Świeci!">
+    <h2><span class="nr">4</span>Dron mówi kolorem ★★</h2>
+    <p><strong>Cel:</strong> dioda na płytce ESP32 pokazuje z daleka, czy dron trzyma plan. Błąd mniejszy niż 10 mm – <strong>zielona</strong>, mniejszy niż 30 mm – <strong>żółta</strong>, większy – <strong>czerwona</strong>. Rodzice od razu widzą, kiedy dron „nie nadąża”.</p>
+    <ol>
+      <li>Diodę zapalasz tak: <code>rgbLedWrite(RGB_BUILTIN, czerwony, zielony, niebieski);</code> – liczby od 0 do 255, wystarczy około 30. Żółty to czerwony i trochę zielonego.</li>
+      <li>Błąd bez znaku to <code>fabs(zadana_mm - wysokosc_mm)</code>.</li>
+      <li>Napisz funkcję <code>pokazBlad()</code> nad linijką <code>// ================== MASZYNA STANÓW</code>.</li>
+      <li>Wołaj ją w <code>loop()</code> zaraz pod <code>maszynaStanow();</code>, ale tylko w locie: gdy dron jest uzbrojony i stan to START, MISJA albo LĄDOWANIE.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// Nad linijką  // ================== MASZYNA STANÓW
+void pokazBlad() {
+#ifdef RGB_BUILTIN
+  float b = fabs(zadana_mm - wysokosc_mm);
+  if (b &lt; 10) rgbLedWrite(RGB_BUILTIN, 0, 30, 0);          // zielona
+  else if (b &lt; 30) rgbLedWrite(RGB_BUILTIN, 30, 15, 0);    // żółta
+  else rgbLedWrite(RGB_BUILTIN, 30, 0, 0);                 // czerwona
+#endif
+}
+
+// W loop(), zaraz pod  if (stan != CZEKAJ) maszynaStanow();
+if (uzbrojony &amp;&amp; (stan == START || stan == MISJA || stan == LADOWANIE)) pokazBlad();</code></pre></div>
+      <p>Po STOP i na końcu misji dioda sama wraca do czerwonej – robi to funkcja <code>pokazStan()</code>.</p>
+    </details>
+    <p><strong>Sprawdź i pokaż:</strong> w locie wpisz Kp, przy którym na zajęciach 4 dron się bujał. Dron zacznie się bujać, a dioda będzie migać na czerwono i zielono. Wróć do swojego Kp – dioda się uspokoi. To świetny pokaz dla rodziców: tak działa regulator.</p>
+  </section>
+
+  <section class="krok" id="proba" data-odhacz="Gotowi do pokazu">
+    <h2><span class="nr">5</span>Próba generalna</h2>
+    <ol>
+      <li>Puśćcie misję <strong>dwa razy pod rząd</strong> bez zmian w kodzie. Zapiszcie czas z napisu <code>MISJA ZAKOŃCZONA! Czas: …</code>.</li>
+      <li>Podzielcie role: <strong>pilot</strong> (wpisuje <code>u</code> i <code>s</code>), <strong>strażnik</strong> (palec przy spacji), <strong>narrator</strong> (mówi rodzicom, co się dzieje: „teraz START… teraz drugi schodek…”).</li>
+      <li>Ustalcie, co rodzic może zrobić sam: na przykład wpisać <code>s</code> i wystartować misję. Zawsze przy uzbrojonym dronie stoi strażnik.</li>
+      <li>Wypełnijcie kartę zespołu: <a href="03-pokaz.html#karta">Pokaz dla rodziców</a>.</li>
     </ol>
   </section>
 </main>

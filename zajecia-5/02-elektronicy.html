@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektronicy: pokaz na stół · Inżynieria dronowa</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-strona="z5-02" data-root="../">
+<main class="tresc">
+  <div class="okruszki"><a href="../index.html">Start</a> › Zajęcia 5 › Rozdział 2</div>
+<h1>Elektronicy: pokaz na stół</h1>
+  <p class="wstep">Dla zespołów, które skończyły na diodach i silnikach. Zbudujecie pokaz, w którym rodzic sam coś robi – a dron mu odpowiada światłem, silnikiem albo liczbą na ekranie.</p>
+
+  <div class="ramka uwaga"><span class="tytul">Dziś bez śmigieł</span>Na stole przy rodzicach silniki kręcą się <strong>bez śmigieł</strong>. Żeby było widać obroty, przyklejcie na wałek silnika małą flagę z taśmy. Uzbrajacie (<code>u</code>) tylko za zgodą prowadzącego, a strażnik trzyma palec przy spacji.</div>
+
+  <div class="ramka info"><span class="tytul">Plan na godzinę</span>Wybierzcie jedno albo dwa wyzwania i zróbcie je porządnie (ok. 40 minut). Potem wypełnijcie kartę zespołu na stronie <a href="03-pokaz.html">Pokaz dla rodziców</a> i zróbcie próbę pokazu.</div>
+
+  <div class="tabela-kontener"><table>
+    <thead><tr><th>Wyzwanie</th><th>Program na start</th><th>Trudność</th><th>Co robi rodzic</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#parkowanie">1. Czujnik parkowania</a></td><td>pomiar wysokości (L03)</td><td>★</td><td>zbliża dłoń do lasera</td></tr>
+      <tr><td><a href="#reka">2. Sterowanie ręką</a></td><td>jeden silnik (L06)</td><td>★★</td><td>podnosi drona, silnik przyspiesza</td></tr>
+      <tr><td><a href="#refleks">3. Test refleksu</a></td><td>akcelerometr (L04)</td><td>★★</td><td>stuka w drona, gdy zapali się zielona</td></tr>
+    </tbody>
+  </table></div>
+
+  <section class="krok" id="parkowanie" data-odhacz="Działa">
+    <h2><span class="nr">1</span>Czujnik parkowania ★</h2>
+    <p><strong>Cel:</strong> dioda na płytce pokazuje odległość jak czujnik parkowania w samochodzie: daleko – zielona, bliżej – żółta, bardzo blisko – czerwona.</p>
+    <p>Zadanie i rozwiązanie są w <a href="../zajecia-3/07-dla-ambitnych.html#parkowanie">wyzwaniach dla ambitnych z zajęć 3</a>. Kto skończy szybko, niech zrobi wersję „dla jeszcze ambitniejszych”: dioda miga tym szybciej, im bliżej przeszkody – brzmi jak prawdziwy czujnik.</p>
+    <p><strong>Pokaz:</strong> rodzic powoli podnosi drona po prowadnicy albo podkłada dłoń pod laser i patrzy, jak zmienia się kolor.</p>
+  </section>
+
+  <section class="krok" id="reka" data-odhacz="Działa">
+    <h2><span class="nr">2</span>Sterowanie ręką ★★</h2>
+    <p><strong>Cel:</strong> im wyżej rodzic podniesie drona po prowadnicy, tym szybciej kręci się silnik M1. Gdy dron stoi na podstawie, silnik stoi. Podłożenie dłoni pod laser też go zwalnia – wygląda jak magia.</p>
+    <p><strong>Program na start:</strong> jeden silnik (L06) z <a href="../zajecia-3/05-jeden-silnik.html">rozdziału 5 zajęć 3</a>. Dokładacie do niego laser z L03. Kroki 1–4 to „klej” – przepiszcie je. Krok 5 to wasze zadanie.</p>
+    <div data-szkic="uczen/L06_jeden_silnik"></div>
+    <div class="fragment">
+      <span class="etap">1. Na samej górze, nad linijką  // ================== KONFIGURACJA</span>
+      <div class="kod"><pre><code>#include &lt;Wire.h&gt;
+#include &lt;VL53L0X.h&gt;</code></pre></div>
+    </div>
+    <div class="fragment">
+      <span class="etap">2. W KONFIGURACJI, pod MAX_MOC</span>
+      <div class="kod"><pre><code>const int PIN_SDA = 6;
+const int PIN_SCL = 7;
+const float MOC_RECZNA = 25;     // [%] najwięcej, ile da ręka
+const int ZERO_MM = 60;          // dron na podstawie (i niżej) = silnik stoi
+const int PELNA_MM = 260;        // tak wysoko (i wyżej) = MOC_RECZNA</code></pre></div>
+      <div class="co"><p>Zmień też <code>RAMPA</code> z 20 na 60 – silnik będzie szybciej nadążał za ręką.</p></div>
+    </div>
+    <div class="fragment">
+      <span class="etap">3. Nad linijką  void obsluzKomende() {</span>
+      <div class="kod"><pre><code>VL53L0X laser;
+
+bool laserStart() {
+  Wire.begin(PIN_SDA, PIN_SCL);
+  Wire.setClock(100000);
+  Wire.setTimeOut(50);
+  laser.setTimeout(500);
+  if (!laser.init()) return false;
+  laser.setMeasurementTimingBudget(33000);
+  laser.startContinuous();
+  return true;
+}
+
+bool pomiarGotowy() {
+  return (laser.readReg(VL53L0X::RESULT_INTERRUPT_STATUS) &amp; 0x07) != 0;
+}</code></pre></div>
+    </div>
+    <div class="fragment">
+      <span class="etap">4. W setup(), zaraz pod  delay(1000);</span>
+      <div class="kod"><pre><code>  while (!laserStart()) {
+    Serial.println("Nie widzę lasera! Zawołaj prowadzącego.");
+    delay(2000);
+  }</code></pre></div>
+    </div>
+    <p><strong>5. Wasze zadanie:</strong> w <code>loop()</code>, pod <code>rampa();</code>, gdy jest nowy pomiar, policzcie moc z odległości i wpiszcie ją do <code>moc_zadana[0]</code>.</p>
+    <ul>
+      <li>Odległość <code>ZERO_MM</code> albo mniej → 0%. <code>PELNA_MM</code> albo więcej → <code>MOC_RECZNA</code>. Pomiędzy – po równo, jak na linijce.</li>
+      <li>Gdy laser nic nie widzi (ok. 8190 mm) albo nie odpowiedział → 0%. Nigdy pełna moc!</li>
+      <li>Silnik i tak ruszy dopiero po <code>u</code> – pilnuje tego rampa.</li>
+    </ul>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>  if (pomiarGotowy()) {
+    int mm = laser.readRangeContinuousMillimeters();
+    bool dobry = !laser.timeoutOccurred() &amp;&amp; mm &lt; 8000;
+    float moc = 0;
+    if (dobry) moc = (mm - ZERO_MM) * MOC_RECZNA / (PELNA_MM - ZERO_MM);
+    moc_zadana[0] = constrain(moc, 0, MOC_RECZNA);
+  }</code></pre></div>
+      <p>Przykład: dron na 160 mm. (160 − 60) × 25 / (260 − 60) = 100 × 25 / 200 = 12,5% mocy.</p>
+    </details>
+    <p><strong>Sprawdź:</strong> <code>u</code>, potem powoli podnoś drona. Na Plotterze linia <code>zadana</code> rośnie razem z ręką, a <code>moc</code> ją goni. Puść drona – zjedzie na podstawę, a silnik stanie.</p>
+    <p><strong>Dla jeszcze ambitniejszych:</strong> niech kręcą się wszystkie cztery silniki (wpisz moc do całej tablicy <code>moc_zadana</code>), a dioda świeci w kolorze mocy: zielona przy małej, czerwona przy dużej.</p>
+  </section>
+
+  <section class="krok" id="refleks" data-odhacz="Działa">
+    <h2><span class="nr">3</span>Test refleksu ★★</h2>
+    <p><strong>Cel:</strong> gra dla rodziców. Dioda świeci na czerwono. Po losowej chwili (2–5 s) zapala się <strong>zielona</strong> – rodzic jak najszybciej stuka palcem w ramę drona. Program wypisuje czas reakcji w milisekundach i rekord dnia. Kto stuknie za wcześnie, dostaje „Falstart!”.</p>
+    <p><strong>Program na start:</strong> akcelerometr (L04) z <a href="../zajecia-3/03-akcelerometr.html">rozdziału 3 zajęć 3</a>. Wynik czytacie w Serial Monitorze, nie w Plotterze.</p>
+    <div data-szkic="uczen/L04_akcelerometr"></div>
+    <ol>
+      <li><strong>Stuknięcie</strong> poznacie jak w liczniku stuknięć: <code>az</code> odskakuje od 1 g o więcej niż 0,5 g. Czujnik trzeba czytać <strong>przy każdym obrocie</strong> <code>loop()</code>, bo stuknięcie trwa kilka milisekund.</li>
+      <li><strong>Losowy czas:</strong> <code>random(2000, 5000)</code> daje liczbę od 2000 do 4999.</li>
+      <li><strong>Czas reakcji</strong> to <code>millis()</code> w chwili stuknięcia minus <code>millis()</code> w chwili zapalenia zielonej.</li>
+      <li>Program ma trzy sytuacje: <em>czekamy na zieloną</em> (stuk = falstart), <em>zielona świeci</em> (stuk = wynik), <em>przerwa 3 s</em> między rundami.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// Nad  void setup() {
+const float PROG_G = 0.5;              // stuknięcie: az odskakuje od 1 g o tyle
+unsigned long czas_rundy = 0;          // kiedy zaczęło się czekanie (albo zapaliła zielona)
+unsigned long czekaj_ms = 0;           // po ilu ms zapali się zielona
+bool zielona = false;                  // czy zielona już świeci
+unsigned long czas_przerwy = 0;        // kiedy zaczęła się przerwa (0 = nie ma przerwy)
+unsigned long rekord = 0;              // najlepszy czas [ms] (0 = jeszcze nikt)
+
+void nowaRunda() {
+  czekaj_ms = random(2000, 5000);
+  czas_rundy = millis();
+  zielona = false;
+  rgbLedWrite(RGB_BUILTIN, 30, 0, 0);                  // czerwona: czekaj!
+  Serial.println("Uwaga... stuknij w drona, gdy zapali się ZIELONA!");
+}
+
+void refleks() {
+  czytajCzujnik();
+  float az = (surowe[2] - zero[2]) / LSB_NA_G;
+  bool stuk = fabs(az - 1.0) &gt; PROG_G;
+  unsigned long teraz = millis();
+
+  if (czas_przerwy &gt; 0) {                              // przerwa między rundami
+    if (teraz - czas_przerwy &gt; 3000) {
+      czas_przerwy = 0;
+      nowaRunda();
+    }
+  } else if (!zielona) {                               // czekamy na zieloną
+    if (stuk) {
+      Serial.println("Falstart! Za wcześnie. Za chwilę jeszcze raz.");
+      rgbLedWrite(RGB_BUILTIN, 0, 0, 30);              // niebieska
+      czas_przerwy = teraz;
+    } else if (teraz - czas_rundy &gt; czekaj_ms) {
+      zielona = true;
+      czas_rundy = teraz;                              // od teraz liczymy refleks
+      rgbLedWrite(RGB_BUILTIN, 0, 30, 0);              // ZIELONA!
+    }
+  } else if (stuk) {                                   // zielona świeci i jest stuk
+    unsigned long wynik = teraz - czas_rundy;
+    Serial.println("Twój czas: " + String(wynik) + " ms");
+    if (rekord == 0 || wynik &lt; rekord) {
+      rekord = wynik;
+      Serial.println("NOWY REKORD!");
+    }
+    Serial.println("Rekord dnia: " + String(rekord) + " ms");
+    rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+    czas_przerwy = teraz;
+  }
+}
+
+// W setup(), na samym końcu (pod  kalibruj();):
+  nowaRunda();
+
+// Całą funkcję loop() zamień na:
+void loop() {
+  refleks();
+}</code></pre></div>
+      <p>Wykres usuwamy, bo 10 linijek na sekundę zasłoniłoby wyniki w Serial Monitorze.</p>
+    </details>
+    <p><strong>Sprawdź:</strong> zwykły czas reakcji to 200–350 ms. Wychodzi 0–20 ms? Program łapie drgania – zwiększ <code>PROG_G</code>. Nie zauważa stuknięć? Zmniejsz go.</p>
+    <p><strong>Pokaz:</strong> zawody „rodzice kontra dzieci” – rekord dnia zapiszcie na kartce przy stoisku.</p>
+  </section>
+
+  <div class="ramka info"><span class="tytul">Działa?</span>Wypełnijcie kartę zespołu i przećwiczcie pokaz: <a href="03-pokaz.html#karta">Pokaz dla rodziców</a>. Każdy w zespole powinien umieć powiedzieć jedno zdanie o tym, jak działa wasz pokaz.</div>
+</main>
+<script src="../js/config.js"></script>
+<script src="../js/slowniczek.js"></script>
+<script src="../js/quizy.js"></script>
+<script src="../js/szkice.js"></script>
+<script src="../js/rysunki.js"></script>
+<script src="../js/app.js"></script>
+</body>
+</html>

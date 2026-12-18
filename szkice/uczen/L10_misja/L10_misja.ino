@@ -11,6 +11,7 @@
  *
  *  CO MUSI BYĆ PODŁĄCZONE
  *   - Tak jak w L09: dron na prowadnicy, silniki, laser w dół.
+ *   - Kulka (przegub) jest sklejona: dron jeździ tylko w górę i w dół.
  *
  *  JAK TO DZIAŁA
  *   Maszyna stanów: dron jest zawsze w JEDNYM stanie, jak postać
@@ -31,6 +32,8 @@
  *   - "x" albo spacja = STOP. Przycisk BOOT = STOP.
  *   - Automatyczny STOP: brak pomiaru > 200 ms, wysokość > WYSOKOSC_MAX,
  *     lot dłuższy niż CZAS_MAX.
+ *   - MAX_MOC to 85%, bo dron unosi się dopiero przy ok. 55%.
+ *     Wysokości pilnuje WYSOKOSC_MAX (300 mm) i koniec prowadnicy.
  *
  *  KOMENDY
  *   u – uzbrój     s – start misji     x – STOP     ? – nastawy
@@ -38,6 +41,7 @@
  *
  *  ZADANIE (szukaj w kodzie napisu ZADANIE)
  *   1. Zaplanuj misję: zmień TYLKO tablicę KROKI.
+ *   2. Dla chętnych: „Dron mówi kolorem” – opis na stronie zajęć 5.
  */
 
 #include <Wire.h>
@@ -46,11 +50,11 @@
 // ================== MISJA ==================
 // ZADANIE 1: zaplanuj misję. Każda linijka to jeden krok:
 //   {wysokość w mm, czas w ms},
-// Wysokość: od 100 do 700 mm. Cała misja musi trwać krócej niż 60 s.
+// Wysokość: od 80 do 200 mm. Cała misja musi trwać krócej niż 60 s.
 // Możesz dopisać więcej linijek.
 const int KROKI[][2] = {
+  {100, 3000},
   {200, 3000},
-  {300, 3000},
 };
 const int ILE_KROKOW = sizeof(KROKI) / sizeof(KROKI[0]);   // liczy się samo
 
@@ -63,7 +67,8 @@ const int PINY_SILNIKOW[4] = {18, 19, 20, 21};   // M1, M2, M3, M4
 const int PIN_STOP = 9;          // przycisk BOOT = STOP awaryjny
 const int PIN_SDA = 6;
 const int PIN_SCL = 7;
-const float MAX_MOC = 40;        // [%] tej mocy program nigdy nie przekroczy
+const float MAX_MOC = 85;        // [%] tej mocy program nigdy nie przekroczy
+                                 // (dron unosi się dopiero przy ok. 55%)
 const float RAMPA = 100;         // [% na sekundę]
 
 const int PWM_HZ = 20000;        // TRYB_MOSFET: częstotliwość PWM
@@ -75,7 +80,7 @@ const int IMPULS_MAX_US = 2000;   // TRYB_ESC_RC: impuls „pełny gaz” (100%)
 const unsigned long CZAS_STARTU_ESC_MS = 3000;  // tyle ESC dostają „stop”, zanim wolno uzbroić
 
 // Zabezpieczenia
-const int WYSOKOSC_MAX = 800;            // [mm] wyżej = STOP
+const int WYSOKOSC_MAX = 300;            // [mm] wyżej = STOP
 const unsigned long CZAS_MAX = 60000;    // [ms] najdłuższy lot (60 s)
 const unsigned long BRAK_POMIARU_MS = 200;
 const int WYSOKOSC_ZIEMI = 60;           // [mm] zadana niżej = silniki stop
@@ -84,12 +89,12 @@ const float SUMA_MAX = 10000;            // limit sumy błędów (anti-windup)
 // Start i lądowanie
 const int WYSOKOSC_STARTU = 150;         // [mm] na tę wysokość wzlatujemy
 const unsigned long CZAS_STARTU_MS = 2000;
-const float PREDKOSC_ZADANEJ = 150;      // [mm/s] jak szybko „jedzie” zadana
+const float PREDKOSC_ZADANEJ = 100;      // [mm/s] jak szybko „jedzie” zadana
 
 // Nastawy regulatora – wpiszcie te z L09
-float moc_zawisu = 35;
+float moc_zawisu = 50;           // [%] wasza moc zawisu z L09
 float Kp = 0.05;
-float Ki = 0.002;
+float Ki = 0.0005;
 float Kd = 0.5;
 // ==================================================
 
@@ -245,7 +250,7 @@ unsigned long czas_pomiaru = 0;
 
 bool laserStart() {
   Wire.begin(PIN_SDA, PIN_SCL);
-  Wire.setClock(100000);   // 100 kHz: kabel I2C ma ok. 1 m, więc wolniej i pewniej
+  Wire.setClock(100000);   // 100 kHz: długi kabel I2C (ok. 50 cm), więc wolniej i pewniej
   Wire.setTimeOut(50);     // nie czekaj w nieskończoność, gdy czujnik milczy
   laser.setTimeout(500);
   if (!laser.init()) return false;
@@ -439,10 +444,16 @@ void loop() {
       Serial.print(zadana_mm);
       Serial.print(",wysokosc:");
       Serial.print(wysokosc_mm);
-      Serial.print(",moc_x10:");
-      Serial.print(moc_teraz[0] * 10);
-      Serial.print(",stan_x100:");
-      Serial.println(stan * 100);
+      Serial.print(",moc_x2:");          // moc × 2, żeby była obok milimetrów
+      Serial.print(moc_teraz[0] * 2);
+      Serial.print(",stan_x50:");        // 0 CZEKAJ, 50 START, 100 MISJA, 150 LĄDOWANIE, 200 KONIEC
+      Serial.print(stan * 50);
+      Serial.print(",Kp:");              // nastawy – żeby zawsze było widać, jakie są
+      Serial.print(Kp, 4);
+      Serial.print(",Ki:");
+      Serial.print(Ki, 4);
+      Serial.print(",Kd:");
+      Serial.println(Kd, 4);
     }
   }
 
