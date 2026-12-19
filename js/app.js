@@ -37,6 +37,7 @@
       { id: "z4-04", plik: "zajecia-4/04-laboratorium.html", tytul: "Laboratorium dla ambitnych", dodatkowa: true }
     ] },
     { nr: 5, tytul: "Zajęcia 5: Pokaz dla rodziców", data: "19.12", strony: [
+      { id: "z5-00", plik: "zajecia-5/00-wybierz.html", tytul: "Wybierz misję" },
       { id: "z5-01", plik: "zajecia-5/01-misja.html", tytul: "Lotnicy: misja pokazowa" },
       { id: "z5-02", plik: "zajecia-5/02-elektronicy.html", tytul: "Elektronicy: pokaz na stół" },
       { id: "z5-03", plik: "zajecia-5/03-pokaz.html", tytul: "Pokaz dla rodziców" }
