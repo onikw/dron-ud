@@ -14,7 +14,7 @@
 
   <div class="ramka uwaga"><span class="tytul">Dziś bez śmigieł</span>Na stole przy rodzicach silniki kręcą się <strong>bez śmigieł</strong>. Żeby było widać obroty, przyklejcie na wałek silnika małą flagę z taśmy. Uzbrajacie (<code>u</code>) tylko za zgodą prowadzącego, a strażnik trzyma palec przy spacji.</div>
 
-  <div class="ramka info"><span class="tytul">Plan na godzinę</span>Wybierzcie jedno albo dwa wyzwania i zróbcie je porządnie (ok. 40 minut). Potem wypełnijcie kartę zespołu na stronie <a href="03-pokaz.html">Pokaz dla rodziców</a> i zróbcie próbę pokazu.</div>
+  <div class="ramka info"><span class="tytul">Plan na godzinę</span>Wybierzcie jedno albo dwa wyzwania z rozdziałów 1–4 i zróbcie je porządnie (ok. 40 minut). Zostało wam czasu? Rozdziały 5–7 dla ambitnych. Ostatnie 10 minut: przygotujcie, co powiecie rodzicom (<a href="03-pokaz.html#mowa">Pokaz dla rodziców</a>), i zróbcie próbę pokazu.</div>
 
   <div class="tabela-kontener"><table>
     <thead><tr><th>Wyzwanie</th><th>Program na start</th><th>Trudność</th><th>Co robi rodzic</th></tr></thead>
@@ -22,13 +22,14 @@
       <tr><td><a href="#parkowanie">1. Czujnik parkowania</a></td><td>pomiar wysokości (L03)</td><td>★</td><td>zbliża dłoń do lasera</td></tr>
       <tr><td><a href="#reka">2. Sterowanie ręką</a></td><td>jeden silnik (L06)</td><td>★★</td><td>podnosi drona, silnik przyspiesza</td></tr>
       <tr><td><a href="#refleks">3. Test refleksu</a></td><td>akcelerometr (L04)</td><td>★★</td><td>stuka w drona, gdy zapali się zielona</td></tr>
+      <tr><td><a href="#alarm">4. Alarm antywłamaniowy</a></td><td>akcelerometr (L04)</td><td>★</td><td>próbuje podnieść drona tak, żeby alarm nie wykrył</td></tr>
     </tbody>
   </table></div>
 
   <section class="krok" id="parkowanie" data-odhacz="Działa">
     <h2><span class="nr">1</span>Czujnik parkowania ★</h2>
     <p><strong>Cel:</strong> dioda na płytce pokazuje odległość jak czujnik parkowania w samochodzie: daleko – zielona, bliżej – żółta, bardzo blisko – czerwona.</p>
-    <p>Zadanie i rozwiązanie są w <a href="../zajecia-3/07-dla-ambitnych.html#parkowanie">wyzwaniach dla ambitnych z zajęć 3</a>. Kto skończy szybko, niech zrobi wersję „dla jeszcze ambitniejszych”: dioda miga tym szybciej, im bliżej przeszkody – brzmi jak prawdziwy czujnik.</p>
+    <p>Zadanie i rozwiązanie są w <a href="../zajecia-3/07-dla-ambitnych.html#parkowanie">wyzwaniach dla ambitnych z zajęć 3</a>. Kto skończy szybko, niech zrobi wersję z <a href="#miganie">rozdziału 5</a>: dioda miga tym szybciej, im bliżej przeszkody – jak prawdziwy czujnik.</p>
     <p><strong>Pokaz:</strong> rodzic powoli podnosi drona po prowadnicy albo podkłada dłoń pod laser i patrzy, jak zmienia się kolor.</p>
   </section>
 
@@ -94,7 +95,7 @@ bool pomiarGotowy() {
       <p>Przykład: dron na 160 mm. (160 − 60) × 25 / (260 − 60) = 100 × 25 / 200 = 12,5% mocy.</p>
     </details>
     <p><strong>Sprawdź:</strong> <code>u</code>, potem powoli podnoś drona. Na Plotterze linia <code>zadana</code> rośnie razem z ręką, a <code>moc</code> ją goni. Puść drona – zjedzie na podstawę, a silnik stanie.</p>
-    <p><strong>Dla jeszcze ambitniejszych:</strong> niech kręcą się wszystkie cztery silniki (wpisz moc do całej tablicy <code>moc_zadana</code>), a dioda świeci w kolorze mocy: zielona przy małej, czerwona przy dużej.</p>
+    <p><strong>Dla ambitnych:</strong> cztery silniki i dioda w kolorze mocy – <a href="#cztery">rozdział 6</a>.</p>
   </section>
 
   <section class="krok" id="refleks" data-odhacz="Działa">
@@ -169,10 +170,129 @@ void loop() {
       <p>Wykres usuwamy, bo 10 linijek na sekundę zasłoniłoby wyniki w Serial Monitorze.</p>
     </details>
     <p><strong>Sprawdź:</strong> zwykły czas reakcji to 200–350 ms. Wychodzi 0–20 ms? Program łapie drgania – zwiększ <code>PROG_G</code>. Nie zauważa stuknięć? Zmniejsz go.</p>
-    <p><strong>Pokaz:</strong> zawody „rodzice kontra dzieci” – rekord dnia zapiszcie na kartce przy stoisku.</p>
+    <p><strong>Pokaz:</strong> zawody „rodzice kontra dzieci” – rekord dnia zapiszcie na kartce przy stoisku. Dla ambitnych: średnia z 5 prób – <a href="#srednia">rozdział 7</a>.</p>
   </section>
 
-  <div class="ramka info"><span class="tytul">Działa?</span>Wypełnijcie kartę zespołu i przećwiczcie pokaz: <a href="03-pokaz.html#karta">Pokaz dla rodziców</a>. Każdy w zespole powinien umieć powiedzieć jedno zdanie o tym, jak działa wasz pokaz.</div>
+  <section class="krok" id="alarm" data-odhacz="Działa">
+    <h2><span class="nr">4</span>Alarm antywłamaniowy ★</h2>
+    <p><strong>Cel:</strong> dron pilnuje sam siebie. Dioda świeci słabo na zielono – „czuwam”. Gdy ktoś ruszy drona, dioda miga na czerwono przez 3 s, a w Serial Monitorze pojawia się „ALARM!”. Gra dla rodziców: <strong>podnieś drona po prowadnicy tak delikatnie, żeby alarm się nie włączył</strong>.</p>
+    <p><strong>Program na start:</strong> akcelerometr (L04), jak w teście refleksu.</p>
+    <ol>
+      <li>W spoczynku czujnik czuje tylko grawitację: razem 1 g. Gdy ktoś rusza dronem, wynik odskakuje od 1 g.</li>
+      <li>Całe przyspieszenie z trzech osi: <code>sqrt(ax*ax + ay*ay + az*az)</code> (to twierdzenie Pitagorasa w 3D). Każdą oś dziel przez <code>LSB_NA_G</code>, jak w zadaniu z rozdziału 3 zajęć 3.</li>
+      <li>Alarm, gdy <code>fabs(a - 1.0)</code> jest większe niż próg, np. 0,15 g.</li>
+      <li>Czujnik czytaj przy każdym obrocie <code>loop()</code>, bez czekania 100 ms – inaczej szybkie szarpnięcie się prześlizgnie.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// Nad  void setup() {
+const float PROG_ALARMU = 0.15;    // [g] tyle wolno „drgnąć”, zanim włączy się alarm
+unsigned long czas_alarmu = 0;     // kiedy był ostatni alarm (0 = jeszcze nie było)
+int ile_alarmow = 0;
+
+void alarm() {
+  czytajCzujnik();
+  float ax = (surowe[0] - zero[0]) / LSB_NA_G;
+  float ay = (surowe[1] - zero[1]) / LSB_NA_G;
+  float az = (surowe[2] - zero[2]) / LSB_NA_G;
+  float a = sqrt(ax * ax + ay * ay + az * az);    // całe przyspieszenie [g], w spoczynku 1
+
+  if (fabs(a - 1.0) &gt; PROG_ALARMU &amp;&amp; millis() - czas_alarmu &gt; 3000) {
+    czas_alarmu = millis();
+    ile_alarmow++;
+    Serial.println("ALARM! Ktoś rusza drona! Alarm nr " + String(ile_alarmow));
+  }
+
+  if (czas_alarmu &gt; 0 &amp;&amp; millis() - czas_alarmu &lt; 3000) {     // 3 s miga na czerwono
+    if (millis() % 200 &lt; 100) rgbLedWrite(RGB_BUILTIN, 30, 0, 0);
+    else rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+  } else {
+    rgbLedWrite(RGB_BUILTIN, 0, 8, 0);                          // czuwam: słaba zielona
+  }
+}
+
+// Całą funkcję loop() zamień na:
+void loop() {
+  alarm();
+}</code></pre></div>
+    </details>
+    <p><strong>Sprawdź:</strong> alarm włącza się sam, gdy dron stoi? Zwiększ <code>PROG_ALARMU</code>. Nie czuje szarpnięcia? Zmniejsz. Dobrze ustawiony próg: wolne podnoszenie się udaje, szybkie – nie.</p>
+  </section>
+
+  <div class="ramka wskazowka"><span class="tytul">Dla ambitnych</span>Wasz pokaz działa, a zostało czasu? Rozdziały 5–7 to ulepszenia wyzwań 1–3. Pamiętajcie o próbie pokazu na ostatnie 10 minut!</div>
+
+  <section class="krok" id="miganie" data-odhacz="Działa">
+    <h2><span class="nr">5</span>Parkowanie, które miga ★★</h2>
+    <p><strong>Cel:</strong> zamiast trzech kolorów – czerwona dioda miga tym szybciej, im bliżej przeszkody. Jak czujnik w samochodzie, tylko światłem.</p>
+    <p><strong>Program na start:</strong> pomiar wysokości (L03) z czujnikiem parkowania.</p>
+    <ol>
+      <li>Z odległości policz przerwę między mignięciami w ms – najprościej: przerwa = odległość w mm, ale nie mniej niż 50 i nie więcej niż 500 (<code>constrain</code>).</li>
+      <li>Zapamiętaj czas ostatniego przełączenia diody. Gdy minie przerwa – przełącz (świeci ↔ zgaszona) i zapamiętaj nowy czas. Tak jak w stoperze, bez <code>delay()</code>.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// Nad  void setup() {
+unsigned long czas_migniecia = 0;   // kiedy dioda ostatnio się przełączyła
+bool swieci = false;
+
+// W loop(), zaraz pod  bool dobry = …  (zamiast kolorów)
+    int przerwa = dobry ? constrain(mm, 50, 500) : 1000;   // [ms] im bliżej, tym krócej
+    if (millis() - czas_migniecia &gt; przerwa) {
+      czas_migniecia = millis();
+      swieci = !swieci;
+      if (swieci) rgbLedWrite(RGB_BUILTIN, 30, 0, 0);
+      else rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+    }</code></pre></div>
+      <p>Gdy laser nic nie widzi, dioda miga powoli – co sekundę.</p>
+    </details>
+  </section>
+
+  <section class="krok" id="cztery" data-odhacz="Działa">
+    <h2><span class="nr">6</span>Ręka: cztery silniki i kolor mocy ★★</h2>
+    <p><strong>Cel:</strong> w sterowaniu ręką kręcą się wszystkie cztery silniki, a dioda pokazuje moc: zielona przy małej, czerwona przy dużej. Na każdym wałku flaga z taśmy, śmigła zdjęte.</p>
+    <ol>
+      <li>Do wszystkich czterech silników wpisuje moc gotowa funkcja <code>ustawWszystkie(moc)</code>.</li>
+      <li>Kolor to mapowanie: moc 0…<code>MOC_RECZNA</code> zamień na czerwień 0…30, a zieleń to 30 minus czerwień.</li>
+      <li>Kolor pokazuj tylko, gdy dron jest uzbrojony – po STOP dioda ma zostać czerwona.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// W rozwiązaniu z rozdziału 2 zamień linijkę
+//   moc_zadana[0] = constrain(moc, 0, MOC_RECZNA);
+// na:
+    moc = constrain(moc, 0, MOC_RECZNA);
+    ustawWszystkie(moc);                               // wszystkie 4 silniki
+    if (uzbrojony) {
+      int r = constrain(moc / MOC_RECZNA * 30, 0, 30);  // mała moc → zielona, duża → czerwona
+      rgbLedWrite(RGB_BUILTIN, r, 30 - r, 0);
+    }</code></pre></div>
+    </details>
+  </section>
+
+  <section class="krok" id="srednia" data-odhacz="Działa">
+    <h2><span class="nr">7</span>Refleks: średnia z 5 prób ★★★</h2>
+    <p><strong>Cel:</strong> jedno stuknięcie to może być szczęście. Każdy gracz ma 5 prób, a program po piątej wypisuje <strong>średnią</strong> i woła „Następny gracz!”. Uczciwe zawody rodzice kontra dzieci.</p>
+    <p><strong>Program na start:</strong> gotowy test refleksu z rozdziału 3.</p>
+    <ol>
+      <li>Dwie nowe zmienne: ile prób już było i suma czasów.</li>
+      <li>Po każdym dobrym stuknięciu dodaj czas do sumy i zwiększ licznik prób. Falstart się nie liczy.</li>
+      <li>Po 5 próbach wypisz średnią (suma / 5) i wyzeruj obie zmienne.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>// Pod  unsigned long rekord = 0;
+int proby = 0;                  // ile prób ma już obecny gracz
+unsigned long suma_prob = 0;    // suma jego czasów [ms]
+
+// W refleks(), zaraz pod  Serial.println("Rekord dnia: " + ...);
+    proby++;
+    suma_prob += wynik;
+    Serial.println("Próba " + String(proby) + " z 5");
+    if (proby == 5) {
+      Serial.println("ŚREDNIA z 5 prób: " + String(suma_prob / 5) + " ms. Następny gracz!");
+      proby = 0;
+      suma_prob = 0;
+    }</code></pre></div>
+    </details>
+  </section>
+
+  <div class="ramka info"><span class="tytul">Działa?</span>Przygotujcie, co powiecie rodzicom, i przećwiczcie pokaz: <a href="03-pokaz.html#mowa">Pokaz dla rodziców</a>. Każdy w zespole powinien umieć powiedzieć jedno zdanie o tym, jak działa wasz pokaz.</div>
 </main>
 <script src="../js/config.js"></script>
 <script src="../js/slowniczek.js"></script>

@@ -752,18 +752,7 @@ details.rozwiazanie > summary { cursor: pointer; font-weight: 700; color: var(--
 details.rozwiazanie[open] > summary { margin-bottom: 8px; }
 .przyklad-wyjscia { background: #171B24; color: #A5D6A7; border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 13.5px; }
 
-/* ---------- karta zespołu (zajęcia 5) ---------- */
-.karta-zespolu {
-  margin: 14px 0; padding: 16px 18px; background: var(--bialy);
-  border: 2px solid var(--granat); border-radius: var(--promien);
-}
-.karta-zespolu .karta-tytul { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
-  font-weight: 800; font-size: 1.15rem; border-bottom: 2px solid var(--granat); padding-bottom: 8px; margin-bottom: 6px; }
-.karta-zespolu .karta-tytul span { font-weight: 500; font-size: .85rem; color: #4A5060; }
-.karta-zespolu .pole { margin-top: 12px; }
-.karta-zespolu .pole b { display: block; }
-.karta-zespolu .pole small { color: #4A5060; }
-.karta-zespolu .linia { height: 1.9em; border-bottom: 1.5px dashed #9A978C; }
+.rysunek figcaption { font-size: .9rem; color: var(--tekst-2); margin-top: 8px; }
 
 @media print {
   .fragment { break-inside: avoid; background: #fff; }
@@ -797,9 +786,4 @@ details.rozwiazanie[open] > summary { margin-bottom: 8px; }
   h3 { font-size: 12.5pt; break-after: avoid; }
   .bohater { background: #fff; color: #000; border: 2px solid #000; }
   .bohater h1, .bohater p { color: #000; }
-  /* „Drukuj kartę”: na wydruku tylko karta zespołu */
-  body.drukuj-karte .tresc > :not(#karta), body.drukuj-karte #karta > :not(.karta-zespolu) { display: none !important; }
-  body.drukuj-karte #karta { border: 0; padding: 0; margin: 0; }
-  body.drukuj-karte .karta-zespolu { font-size: 13pt; border-width: 2px; }
-  body.drukuj-karte .karta-zespolu .linia { height: 2.3em; }
 }
