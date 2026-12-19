@@ -16,6 +16,13 @@
 
   <div class="ramka info"><span class="tytul">Plan na godzinę</span>Wybierzcie jedno albo dwa wyzwania z rozdziałów 1–4 i zróbcie je porządnie (ok. 40 minut). Zostało wam czasu? Rozdziały 5–7 dla ambitnych. Ostatnie 10 minut: przygotujcie, co powiecie rodzicom (<a href="03-pokaz.html#mowa">Pokaz dla rodziców</a>), i zróbcie próbę pokazu.</div>
 
+  <p>Każde wyzwanie ma ten sam układ:</p>
+  <ul>
+    <li><strong>Po co?</strong> – do czego to służy naprawdę: w samochodzie, w telefonie, w dronie.</li>
+    <li><strong>Jak to działa?</strong> – droga sygnału: <strong>czujnik → program → dioda albo silnik</strong>. To zdanie przyda się też przy rozmowie z rodzicami.</li>
+    <li><strong>Program na start</strong> – kod, od którego zaczynacie. W wyzwaniach 1–4 klikacie „Kopiuj” albo „Pobierz plik” i otwieracie go w Arduino IDE. W 5–7 zaczynacie od swojego działającego programu – pokazujemy kawałek, który zmienicie.</li>
+  </ul>
+
   <div class="tabela-kontener"><table>
     <thead><tr><th>Wyzwanie</th><th>Program na start</th><th>Trudność</th><th>Co robi rodzic</th></tr></thead>
     <tbody>
@@ -29,14 +36,42 @@
   <section class="krok" id="parkowanie" data-odhacz="Działa">
     <h2><span class="nr">1</span>Czujnik parkowania ★</h2>
     <p><strong>Cel:</strong> dioda na płytce pokazuje odległość jak czujnik parkowania w samochodzie: daleko – zielona, bliżej – żółta, bardzo blisko – czerwona.</p>
-    <p>Zadanie i rozwiązanie są w <a href="../zajecia-3/07-dla-ambitnych.html#parkowanie">wyzwaniach dla ambitnych z zajęć 3</a>. Kto skończy szybko, niech zrobi wersję z <a href="#miganie">rozdziału 5</a>: dioda miga tym szybciej, im bliżej przeszkody – jak prawdziwy czujnik.</p>
+    <p class="analogia"><strong>Po co?</strong> Samochód ma czujniki, które ostrzegają kierowcę, że zbliża się do ściany. Nasz dron ma podobny „zmysł” – laser, ten sam, dzięki któremu w locie trzyma wysokość. Tym pokazem udowodnicie rodzicom, że dron naprawdę widzi, co jest pod nim.</p>
+    <p><strong>Jak to działa?</strong> Droga sygnału: <strong>laser → program → dioda</strong>.</p>
+    <ol>
+      <li><strong>Laser</strong> ok. 30 razy na sekundę mierzy odległość, np. 150 mm.</li>
+      <li><strong>Program</strong> sprawdza, w której strefie jest ta liczba: mniej niż 100 mm – bardzo blisko, mniej niż 200 mm – blisko, więcej – daleko. Robią to <code>if</code>, <code>else if</code> i <code>else</code>.</li>
+      <li><strong>Dioda</strong> zapala kolor strefy: 150 mm → żółta. Gdy laser nic nie widzi – niebieska.</li>
+    </ol>
+    <p><strong>Program na start:</strong> pomiar wysokości (L03) z <a href="../zajecia-3/02-wysokosc.html">rozdziału 2 zajęć 3</a>. Zostawiacie go w całości i dopisujecie kilka linijek w <code>loop()</code>. (To samo zadanie było w <a href="../zajecia-3/07-dla-ambitnych.html#parkowanie">wyzwaniach z zajęć 3</a> – kto je zrobił, zaczyna od swojego programu.)</p>
+    <div data-szkic="uczen/L03_wysokosc"></div>
+    <ol>
+      <li>Diodę zapalasz tak: <code>rgbLedWrite(RGB_BUILTIN, czerwony, zielony, niebieski);</code> – liczby od 0 do 255. Dioda jest bardzo jasna, wystarczy około 30. Żółty to czerwony i trochę zielonego.</li>
+      <li>Kod dopisz w <code>loop()</code>, zaraz pod linijką <code>bool dobry = …</code>.</li>
+      <li>Granice stref ustalcie sami. Dobierzcie je tak, żeby przy podnoszeniu drona po prowadnicy dało się pokazać wszystkie trzy kolory.</li>
+    </ol>
+    <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
+      <div class="kod"><pre><code>    if (!dobry)        rgbLedWrite(RGB_BUILTIN, 0, 0, 30);    // nic nie widzi: niebieska
+    else if (mm &lt; 100) rgbLedWrite(RGB_BUILTIN, 30, 0, 0);    // bardzo blisko: czerwona
+    else if (mm &lt; 200) rgbLedWrite(RGB_BUILTIN, 30, 15, 0);   // blisko: żółta
+    else               rgbLedWrite(RGB_BUILTIN, 0, 30, 0);    // daleko: zielona</code></pre></div>
+    </details>
     <p><strong>Pokaz:</strong> rodzic powoli podnosi drona po prowadnicy albo podkłada dłoń pod laser i patrzy, jak zmienia się kolor.</p>
+    <p><strong>Dla ambitnych:</strong> dioda miga tym szybciej, im bliżej przeszkody – jak prawdziwy czujnik. <a href="#miganie">Rozdział 5</a>.</p>
   </section>
 
   <section class="krok" id="reka" data-odhacz="Działa">
     <h2><span class="nr">2</span>Sterowanie ręką ★★</h2>
     <p><strong>Cel:</strong> im wyżej rodzic podniesie drona po prowadnicy, tym szybciej kręci się silnik M1. Gdy dron stoi na podstawie, silnik stoi. Podłożenie dłoni pod laser też go zwalnia – wygląda jak magia.</p>
-    <p><strong>Program na start:</strong> jeden silnik (L06) z <a href="../zajecia-3/05-jeden-silnik.html">rozdziału 5 zajęć 3</a>. Dokładacie do niego laser z L03. Kroki 1–4 to „klej” – przepiszcie je. Krok 5 to wasze zadanie.</p>
+    <p class="analogia"><strong>Po co?</strong> To pierwszy prawdziwy układ sterowania: czujnik mówi programowi, co się dzieje, a program na tej podstawie rusza silnikiem. Tak samo dron trzyma wysokość w locie – tylko tam moc liczy regulator PID, a tu wystarczy prosta proporcja.</p>
+    <p><strong>Jak to działa?</strong> Droga sygnału: <strong>laser → program → rampa → silnik</strong>.</p>
+    <ol>
+      <li><strong>Laser</strong> mierzy, jak wysoko jest dron, np. 160 mm.</li>
+      <li><strong>Program</strong> zamienia wysokość na moc jak na linijce: 60 mm → 0%, 260 mm → 25%, a pomiędzy po równo. 160 mm to połowa drogi, więc połowa mocy: 12,5%.</li>
+      <li><strong>Rampa</strong> z L06 nie pozwala mocy skoczyć – silnik przyspiesza i zwalnia płynnie. Bez <code>u</code> nic się nie kręci.</li>
+      <li><strong>Silnik M1</strong> kręci się z tą mocą. Laser nic nie widzi? Moc 0 – na wszelki wypadek.</li>
+    </ol>
+    <p><strong>Program na start:</strong> jeden silnik (L06) z <a href="../zajecia-3/05-jeden-silnik.html">rozdziału 5 zajęć 3</a>. Z L06 zostaje wszystko: rampa, uzbrajanie i STOP. Dokładacie do niego laser z L03. Kroki 1–4 to „klej” – przepiszcie je. Krok 5 to wasze zadanie.</p>
     <div data-szkic="uczen/L06_jeden_silnik"></div>
     <div class="fragment">
       <span class="etap">1. Na samej górze, nad linijką  // ================== KONFIGURACJA</span>
@@ -101,13 +136,22 @@ bool pomiarGotowy() {
   <section class="krok" id="refleks" data-odhacz="Działa">
     <h2><span class="nr">3</span>Test refleksu ★★</h2>
     <p><strong>Cel:</strong> gra dla rodziców. Dioda świeci na czerwono. Po losowej chwili (2–5 s) zapala się <strong>zielona</strong> – rodzic jak najszybciej stuka palcem w ramę drona. Program wypisuje czas reakcji w milisekundach i rekord dnia. Kto stuknie za wcześnie, dostaje „Falstart!”.</p>
-    <p><strong>Program na start:</strong> akcelerometr (L04) z <a href="../zajecia-3/03-akcelerometr.html">rozdziału 3 zajęć 3</a>. Wynik czytacie w Serial Monitorze, nie w Plotterze.</p>
+    <p class="analogia"><strong>Po co?</strong> Akcelerometr czuje nawet lekkie stuknięcie palcem – tym samym czujnikiem dron wie, czy jest przechylony. A <code>millis()</code> to stoper w procesorze: mierzy czas co do tysięcznej części sekundy, dużo dokładniej niż człowiek ze stoperem w ręku.</p>
+    <p><strong>Jak to działa?</strong> Droga sygnału: <strong>akcelerometr → program ze stoperem → dioda i Serial Monitor</strong>. Stuknięcie program poznaje po tym, że <code>az</code> na chwilę odskakuje od 1 g (grawitacji). Program jest zawsze w jednej z trzech sytuacji (programiści mówią: <em>stanów</em>) – jak postać w grze, która stoi, skacze albo biegnie:</p>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Sytuacja</th><th>Dioda</th><th>Stuknięcie wtedy znaczy…</th><th>Kiedy się kończy</th></tr></thead>
+      <tbody>
+        <tr><td>Czekamy na zieloną</td><td>czerwona</td><td>„Falstart!”</td><td>po losowych 2–5 s zapala się zielona</td></tr>
+        <tr><td>Zielona świeci</td><td>zielona</td><td>wynik: ile ms minęło od zapalenia zielonej</td><td>po stuknięciu</td></tr>
+        <tr><td>Przerwa</td><td>zgaszona (po falstarcie niebieska)</td><td>nic – nie liczy się</td><td>po 3 s zaczyna się nowa runda</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Program na start:</strong> akcelerometr (L04) z <a href="../zajecia-3/03-akcelerometr.html">rozdziału 3 zajęć 3</a>. Z L04 zostawiacie <code>czytajCzujnik()</code>, <code>kalibruj()</code> i <code>setup()</code>. Całą funkcję <code>loop()</code> piszecie od nowa. Wynik czytacie w Serial Monitorze, nie w Plotterze.</p>
     <div data-szkic="uczen/L04_akcelerometr"></div>
     <ol>
-      <li><strong>Stuknięcie</strong> poznacie jak w liczniku stuknięć: <code>az</code> odskakuje od 1 g o więcej niż 0,5 g. Czujnik trzeba czytać <strong>przy każdym obrocie</strong> <code>loop()</code>, bo stuknięcie trwa kilka milisekund.</li>
+      <li><strong>Stuknięcie:</strong> <code>az</code> odskakuje od 1 g o więcej niż 0,5 g. Czujnik trzeba czytać <strong>przy każdym obrocie</strong> <code>loop()</code>, bo stuknięcie trwa kilka milisekund.</li>
       <li><strong>Losowy czas:</strong> <code>random(2000, 5000)</code> daje liczbę od 2000 do 4999.</li>
       <li><strong>Czas reakcji</strong> to <code>millis()</code> w chwili stuknięcia minus <code>millis()</code> w chwili zapalenia zielonej.</li>
-      <li>Program ma trzy sytuacje: <em>czekamy na zieloną</em> (stuk = falstart), <em>zielona świeci</em> (stuk = wynik), <em>przerwa 3 s</em> między rundami.</li>
     </ol>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
       <div class="kod"><pre><code>// Nad  void setup() {
@@ -176,9 +220,17 @@ void loop() {
   <section class="krok" id="alarm" data-odhacz="Działa">
     <h2><span class="nr">4</span>Alarm antywłamaniowy ★</h2>
     <p><strong>Cel:</strong> dron pilnuje sam siebie. Dioda świeci słabo na zielono – „czuwam”. Gdy ktoś ruszy drona, dioda miga na czerwono przez 3 s, a w Serial Monitorze pojawia się „ALARM!”. Gra dla rodziców: <strong>podnieś drona po prowadnicy tak delikatnie, żeby alarm się nie włączył</strong>.</p>
-    <p><strong>Program na start:</strong> akcelerometr (L04), jak w teście refleksu.</p>
+    <p class="analogia"><strong>Po co?</strong> Tak działa alarm w samochodzie, a w telefonie – krokomierz i obracanie ekranu: akcelerometr czuje każdy ruch. Dron używa go, żeby wiedzieć, czy stoi prosto.</p>
+    <p><strong>Jak to działa?</strong> Droga sygnału: <strong>akcelerometr → program → dioda i Serial Monitor</strong>.</p>
     <ol>
-      <li>W spoczynku czujnik czuje tylko grawitację: razem 1 g. Gdy ktoś rusza dronem, wynik odskakuje od 1 g.</li>
+      <li><strong>Akcelerometr</strong> mierzy przyspieszenie w trzech osiach: <code>ax</code>, <code>ay</code>, <code>az</code>.</li>
+      <li><strong>Program</strong> skleja je w jedną liczbę – całe przyspieszenie. Gdy dron stoi, czujnik czuje tylko grawitację: 1 g. Gdy ktoś nim rusza, liczba odskakuje od 1 g. Odskok większy niż próg (np. 0,15 g) = ktoś rusza drona.</li>
+      <li><strong>Dioda</strong> przez 3 s miga na czerwono, a w Serial Monitorze pojawia się „ALARM!”. Potem dron wraca do czuwania: słaba zielona.</li>
+    </ol>
+    <p>Dlaczego trzy osie, a nie samo <code>az</code>? Złodziej może szarpnąć drona w bok – wtedy zmienia się <code>ax</code> albo <code>ay</code>. A wolne, równe podnoszenie prawie nic nie zmienia – dlatego da się „oszukać” alarm.</p>
+    <p><strong>Program na start:</strong> akcelerometr (L04) z <a href="../zajecia-3/03-akcelerometr.html">rozdziału 3 zajęć 3</a>. Robiliście już test refleksu? Weźcie świeży L04, żeby nie mieszać dwóch gier. Z L04 zostawiacie <code>czytajCzujnik()</code>, <code>kalibruj()</code> i <code>setup()</code>, a <code>loop()</code> piszecie od nowa.</p>
+    <div data-szkic="uczen/L04_akcelerometr"></div>
+    <ol>
       <li>Całe przyspieszenie z trzech osi: <code>sqrt(ax*ax + ay*ay + az*az)</code> (to twierdzenie Pitagorasa w 3D). Każdą oś dziel przez <code>LSB_NA_G</code>, jak w zadaniu z rozdziału 3 zajęć 3.</li>
       <li>Alarm, gdy <code>fabs(a - 1.0)</code> jest większe niż próg, np. 0,15 g.</li>
       <li>Czujnik czytaj przy każdym obrocie <code>loop()</code>, bez czekania 100 ms – inaczej szybkie szarpnięcie się prześlizgnie.</li>
@@ -223,10 +275,30 @@ void loop() {
   <section class="krok" id="miganie" data-odhacz="Działa">
     <h2><span class="nr">5</span>Parkowanie, które miga ★★</h2>
     <p><strong>Cel:</strong> zamiast trzech kolorów – czerwona dioda miga tym szybciej, im bliżej przeszkody. Jak czujnik w samochodzie, tylko światłem.</p>
-    <p><strong>Program na start:</strong> pomiar wysokości (L03) z czujnikiem parkowania.</p>
+    <p class="analogia"><strong>Po co?</strong> Prawdziwy czujnik parkowania piszczy coraz szybciej, żeby kierowca nie musiał patrzeć na ekran. A wy nauczycie się robić dwie rzeczy naraz – mierzyć i migać – bez <code>delay()</code>.</p>
+    <p><strong>Jak to działa?</strong> Droga sygnału: <strong>laser → program ze stoperem → dioda</strong>.</p>
     <ol>
-      <li>Z odległości policz przerwę między mignięciami w ms – najprościej: przerwa = odległość w mm, ale nie mniej niż 50 i nie więcej niż 500 (<code>constrain</code>).</li>
-      <li>Zapamiętaj czas ostatniego przełączenia diody. Gdy minie przerwa – przełącz (świeci ↔ zgaszona) i zapamiętaj nowy czas. Tak jak w stoperze, bez <code>delay()</code>.</li>
+      <li><strong>Laser</strong> mierzy odległość, np. 150 mm.</li>
+      <li><strong>Program</strong> zamienia ją na przerwę między mignięciami: 150 mm → 150 ms. Im bliżej, tym krócej – ale nie krócej niż 50 ms i nie dłużej niż 500 ms, żeby miganie było dobrze widać.</li>
+      <li><strong>Stoper</strong> (<code>millis()</code>) sprawdza, czy przerwa już minęła. Minęła? <strong>Dioda</strong> się przełącza: świeci ↔ zgaszona.</li>
+    </ol>
+    <p>Dlaczego nie <code>delay()</code>? Bo <code>delay()</code> zatrzymuje cały program – laser przestałby mierzyć i dioda nie zauważyłaby, że ręka się zbliża.</p>
+    <p><strong>Program na start:</strong> wasz działający czujnik parkowania z <a href="#parkowanie">rozdziału 1</a>. Tak teraz wygląda wasz <code>loop()</code> – zmieniacie tylko 4 linijki z kolorami:</p>
+    <div class="kod"><pre><code>void loop() {
+  if (pomiarGotowy()) {
+    int mm = laser.readRangeContinuousMillimeters();
+    bool dobry = !laser.timeoutOccurred() &amp;&amp; mm &lt; NIC_NIE_WIDZI_MM;
+    if (!dobry)        rgbLedWrite(RGB_BUILTIN, 0, 0, 30);    // ← te 4 linijki
+    else if (mm &lt; 100) rgbLedWrite(RGB_BUILTIN, 30, 0, 0);    //   zamienicie
+    else if (mm &lt; 200) rgbLedWrite(RGB_BUILTIN, 30, 15, 0);   //   na miganie
+    else               rgbLedWrite(RGB_BUILTIN, 0, 30, 0);
+    Serial.print("odleglosc_mm:");
+    // … dalej wykres, bez zmian
+  }
+}</code></pre></div>
+    <ol>
+      <li>Przerwa w ms = odległość w mm, ale ściśnięta między 50 a 500: <code>constrain(mm, 50, 500)</code>.</li>
+      <li>Zapamiętaj czas ostatniego przełączenia diody. Gdy minie przerwa – przełącz diodę i zapamiętaj nowy czas.</li>
     </ol>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
       <div class="kod"><pre><code>// Nad  void setup() {
@@ -248,9 +320,31 @@ bool swieci = false;
   <section class="krok" id="cztery" data-odhacz="Działa">
     <h2><span class="nr">6</span>Ręka: cztery silniki i kolor mocy ★★</h2>
     <p><strong>Cel:</strong> w sterowaniu ręką kręcą się wszystkie cztery silniki, a dioda pokazuje moc: zielona przy małej, czerwona przy dużej. Na każdym wałku flaga z taśmy, śmigła zdjęte.</p>
+    <p class="analogia"><strong>Po co?</strong> Dron lata na czterech silnikach – na pokazie rodzice zobaczą wszystkie flagi naraz. A kolor działa jak obrotomierz w samochodzie: moc widać z drugiego końca sali.</p>
+    <p><strong>Jak to działa?</strong> Droga sygnału: <strong>laser → program → 4 silniki i dioda</strong>.</p>
+    <ol>
+      <li>Moc z wysokości liczycie tak samo jak w rozdziale 2.</li>
+      <li>Zamiast tylko do M1 wpisujecie ją do wszystkich czterech silników.</li>
+      <li>Tę samą moc zamieniacie na kolor – znowu jak na linijce:</li>
+    </ol>
+    <div class="tabela-kontener"><table>
+      <thead><tr><th>Moc</th><th>Czerwony</th><th>Zielony</th><th>Dioda</th></tr></thead>
+      <tbody>
+        <tr><td>0%</td><td>0</td><td>30</td><td>zielona</td></tr>
+        <tr><td>12,5% (połowa)</td><td>15</td><td>15</td><td>żółta</td></tr>
+        <tr><td>25% (<code>MOC_RECZNA</code>)</td><td>30</td><td>0</td><td>czerwona</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Program na start:</strong> wasze sterowanie ręką z <a href="#reka">rozdziału 2</a>. Tak teraz wygląda ten kawałek w <code>loop()</code> – zmieniacie ostatnią linijkę:</p>
+    <div class="kod"><pre><code>  if (pomiarGotowy()) {
+    int mm = laser.readRangeContinuousMillimeters();
+    bool dobry = !laser.timeoutOccurred() &amp;&amp; mm &lt; 8000;
+    float moc = 0;
+    if (dobry) moc = (mm - ZERO_MM) * MOC_RECZNA / (PELNA_MM - ZERO_MM);
+    moc_zadana[0] = constrain(moc, 0, MOC_RECZNA);  // ← zamienicie
+  }</code></pre></div>
     <ol>
       <li>Do wszystkich czterech silników wpisuje moc gotowa funkcja <code>ustawWszystkie(moc)</code>.</li>
-      <li>Kolor to mapowanie: moc 0…<code>MOC_RECZNA</code> zamień na czerwień 0…30, a zieleń to 30 minus czerwień.</li>
       <li>Kolor pokazuj tylko, gdy dron jest uzbrojony – po STOP dioda ma zostać czerwona.</li>
     </ol>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
@@ -269,12 +363,28 @@ bool swieci = false;
   <section class="krok" id="srednia" data-odhacz="Działa">
     <h2><span class="nr">7</span>Refleks: średnia z 5 prób ★★★</h2>
     <p><strong>Cel:</strong> jedno stuknięcie to może być szczęście. Każdy gracz ma 5 prób, a program po piątej wypisuje <strong>średnią</strong> i woła „Następny gracz!”. Uczciwe zawody rodzice kontra dzieci.</p>
-    <p><strong>Program na start:</strong> gotowy test refleksu z rozdziału 3.</p>
+    <p class="analogia"><strong>Po co?</strong> Jeden pomiar to może być przypadek – szczęśliwe trafienie albo kichnięcie w złym momencie. Dlatego naukowcy i inżynierowie mierzą kilka razy i liczą średnią. To jak średnia ocen na koniec roku: jedna jedynka ani jedna szóstka nie decyduje o wszystkim.</p>
+    <p><strong>Jak to działa?</strong></p>
     <ol>
-      <li>Dwie nowe zmienne: ile prób już było i suma czasów.</li>
-      <li>Po każdym dobrym stuknięciu dodaj czas do sumy i zwiększ licznik prób. Falstart się nie liczy.</li>
-      <li>Po 5 próbach wypisz średnią (suma / 5) i wyzeruj obie zmienne.</li>
+      <li>Program ma dwie nowe zmienne: <strong>ile prób</strong> już było i <strong>suma</strong> czasów.</li>
+      <li>Po każdym dobrym stuknięciu dodaje wynik do sumy i zwiększa licznik prób. Falstart się nie liczy.</li>
+      <li>Po piątej próbie: średnia = suma / 5. Na przykład 250 + 310 + 280 + 260 + 300 = 1400 ms, a 1400 / 5 = 280 ms.</li>
+      <li>Potem zeruje sumę i licznik – następny gracz zaczyna od zera.</li>
     </ol>
+    <p><strong>Program na start:</strong> wasz działający test refleksu z <a href="#refleks">rozdziału 3</a>. Tak teraz kończy się funkcja <code>refleks()</code> – nowe linijki dopiszecie pod „Rekord dnia”:</p>
+    <div class="kod"><pre><code>  } else if (stuk) {                                   // zielona świeci i jest stuk
+    unsigned long wynik = teraz - czas_rundy;
+    Serial.println("Twój czas: " + String(wynik) + " ms");
+    if (rekord == 0 || wynik &lt; rekord) {
+      rekord = wynik;
+      Serial.println("NOWY REKORD!");
+    }
+    Serial.println("Rekord dnia: " + String(rekord) + " ms");
+    // ← tutaj dopiszecie liczenie prób i średnią
+    rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+    czas_przerwy = teraz;
+  }
+}</code></pre></div>
     <details class="rozwiazanie"><summary>Utknąłeś? Pokaż rozwiązanie</summary>
       <div class="kod"><pre><code>// Pod  unsigned long rekord = 0;
 int proby = 0;                  // ile prób ma już obecny gracz
